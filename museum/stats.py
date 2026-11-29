@@ -1347,9 +1347,8 @@ class Museum:
 
         has_results = any(week != live_week for week in actual_by_week)
         has_live = live_week is not None
-        bye_note = (f"seeds 1–{bye_count} receive first-round byes" if bye_count else "there are no first-round byes")
         note = ("Live scores are unofficial until Yahoo finalizes them on Tuesday." if has_live
-                else f"Projected from today's standings. Top {count} qualify; {bye_note}." if not has_results
+                else None if not has_results
                 else "Final playoff results are shown as they become official on Tuesday.")
         return {"season": season, "projected": not has_results and not has_live, "hasResults": has_results,
                 "rounds": rounds, "note": note}

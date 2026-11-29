@@ -75,7 +75,7 @@ import SegmentLabel from '../components/SegmentLabel.astro';
         <h2>🏆 Playoff tree {playoffBracket.projected && <span class="badge">Projected</span>}</h2>
         <ShareButton href={url('#playoff-tree')} text={`${meta.latest.season} playoff tree`} />
       </div>
-      <p class="muted live-note">{playoffBracket.note}</p>
+      {playoffBracket.note && <p class="muted live-note">{playoffBracket.note}</p>}
       <PlayoffBracket bracket={playoffBracket} season={playoffBracket.season} compact />
       {playoffBracket.hasResults && <p class="more"><a href={url(`archives/${playoffBracket.season}#bracket`)}>View the season archive →</a></p>}
     </section>
