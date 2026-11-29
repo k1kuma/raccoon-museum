@@ -6,7 +6,11 @@ import ShareButton from '../components/ShareButton.astro';
 import PlayoffBracket from '../components/PlayoffBracket.astro';
 import { meta, lobby, url, fmt, name, latestLabel, champions, etTime } from '../lib/data';
 const live = lobby.live;
-const preview = lobby.previews?.at(-1);
+// A live scoreboard establishes the Lobby's current week. Never let an older Game of the Week
+// sneak back in while the current week's preview is unavailable.
+const preview = live
+  ? lobby.previews?.findLast((p: any) => p.season === live.season && p.week === live.week)
+  : lobby.previews?.at(-1);
 const t = lobby.totals;
 const reigning = champions.banners[0];
 const playoffBracket = lobby.playoffBracket;
