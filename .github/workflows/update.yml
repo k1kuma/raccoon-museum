@@ -107,16 +107,31 @@ jobs:
             python -m museum sample
           fi
 
-      # Best effort (2 API requests): keeps the Lobby's live/upcoming scoreboard on non-live deploys too.
-      - name: Live scoreboard snapshot (Yahoo API)
-        if: env.HAS_YAHOO_TOKEN == 'true'
+      # Keeps the Lobby's live/upcoming scoreboard on non-live deploys too. Match live.yml's API → cookie fallback
+      # so a code or data deploy never overwrites a fresher game-week snapshot while Yahoo API approval is pending.
+      - name: Live scoreboard snapshot
+        if: env.HAS_YAHOO_TOKEN == 'true' || env.HAS_YAHOO_COOKIES == 'true'
         continue-on-error: true
         env:
           YAHOO_CLIENT_ID: ${{ secrets.YAHOO_CLIENT_ID }}
           YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
           YAHOO_REFRESH_TOKEN: ${{ secrets.YAHOO_REFRESH_TOKEN }}
           YAHOO_GAME_ID: ${{ vars.YAHOO_GAME_ID }}
-        run: python -m museum ingest --live --delay 0
+          YAHOO_COOKIES: ${{ secrets.YAHOO_COOKIES }}
+        run: |
+          set +e
+          if [ "${{ env.HAS_YAHOO_TOKEN }}" = "true" ]; then
+            python -m museum ingest --live --delay 0
+            api_code=$?
+          else
+            api_code=1
+          fi
+          if [ $api_code -ne 0 ] && [ "${{ env.HAS_YAHOO_COOKIES }}" = "true" ]; then
+            echo "::notice::Yahoo API snapshot failed; trying the browser-session fallback."
+            python -m museum scrape --live --delay 0
+            exit $?
+          fi
+          exit $api_code
 
       - name: Generate museum data
         run: python -m museum stats
