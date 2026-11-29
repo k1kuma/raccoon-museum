@@ -153,6 +153,11 @@ def test_benchmarks_and_carry_use_only_final_regular_weeks(tmp_path):
             assert abs(sum(p["share"] for p in c["players"]) + c["other"]["share"] - 1) < 0.01
     lobby = json.loads((tmp_path / "lobby.json").read_text())
     assert any(h["kicker"] == "Carry job" for h in lobby["headlines"])
+    bracket = lobby["playoffBracket"]
+    assert bracket["projected"] and bracket["season"] == 2026
+    assert len(bracket["rounds"]) == 3
+    assert len(bracket["rounds"][0]["games"]) == 2
+    assert len(bracket["rounds"][0]["byes"]) == 2
 
 
 def test_live_week_shows_in_lobby_but_never_touches_records(tmp_path):

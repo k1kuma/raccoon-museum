@@ -1251,6 +1251,109 @@ class Museum:
         return out
 
     # ---------- lobby ----------
+    def playoff_bracket(self, standings: list[dict], live: dict | None = None) -> dict | None:
+        """Build the current winners' bracket for the Lobby.
+
+        Before the postseason, it is explicitly projected from today's standings. Once a
+        playoff week is final, Yahoo's actual pairing and score replaces that round.
+        """
+        season = self.latest["season"]
+        settings = self.seasons.get(season, {})
+        start, end, count = (settings.get("playoff_start_week"), settings.get("end_week"),
+                             settings.get("num_playoff_teams"))
+        if not start or not end or not count or count < 2:
+            return None
+        # Keep the Lobby focused: show the postseason picture only in the final six regular-season weeks,
+        # then hand the completed bracket to the permanent season archive.
+        if self.latest["week"] < start - 6 or self.finished(season):
+            return None
+
+        seeded = [{"manager": team["manager"], "team": team["team"], "seed": i}
+                  for i, team in enumerate(standings[:count], start=1)]
+        by_seed = {team["seed"]: team for team in seeded}
+        actual_by_week = defaultdict(list)
+        for row in self.games("playoffs"):
+            if row["season"] != season or row["team_key"] >= (row["opponent_key"] or ""):
+                continue
+            a, b = row["manager"], row["opponent"]
+            actual_by_week[row["week"]].append({
+                "a": a, "b": b,
+                "aSeed": next((team["seed"] for team in seeded if team["manager"] == a), None),
+                "bSeed": next((team["seed"] for team in seeded if team["manager"] == b), None),
+                "aPoints": row["points"], "bPoints": row["opponent_points"], "label": row.get("round_label"),
+            })
+
+        # During a playoff game, layer the display-only live snapshot over the bracket. It never changes
+        # records or seeds; Tuesday's finalized scrape replaces it with the official result.
+        live_week = None
+        if live and live.get("season") == season and start <= live.get("week", 0) <= end:
+            live_games = []
+            for game in live.get("games", []):
+                teams = game.get("teams", [])
+                if len(teams) != 2:
+                    continue
+                a, b = (self.mgr(team.get("teamKey")) for team in teams)
+                if a not in {team["manager"] for team in seeded} or b not in {team["manager"] for team in seeded}:
+                    continue  # consolation matchup
+                live_label = {"Quarterfinals": "Quarterfinal", "Semifinals": "Semifinal",
+                              "Championship week": "Championship"}.get(self.round_name(season, live["week"]), "Playoffs")
+                live_games.append({
+                    "a": a, "b": b,
+                    "aSeed": next((team["seed"] for team in seeded if team["manager"] == a), None),
+                    "bSeed": next((team["seed"] for team in seeded if team["manager"] == b), None),
+                    "aPoints": teams[0].get("points"), "bPoints": teams[1].get("points"),
+                    "label": live_label, "live": True,
+                })
+            if live_games:
+                live_week = live["week"]
+                actual_by_week[live_week] = live_games
+
+        # A six-team Yahoo bracket gives seeds 1 and 2 byes; this also handles 4- and 8-team formats.
+        field_size = 1
+        while field_size * 2 <= count:
+            field_size *= 2
+        bye_count = max(0, count - field_size)
+        opening = []
+        low = count
+        for high in range(bye_count + 1, (count + bye_count) // 2 + 1):
+            if high >= low:
+                break
+            opening.append({"a": by_seed.get(high, {}).get("manager"), "b": by_seed.get(low, {}).get("manager"),
+                            "aSeed": high, "bSeed": low, "aPoints": None, "bPoints": None,
+                            "label": "Quarterfinal"})
+            low -= 1
+
+        rounds = []
+        for week in range(start, end + 1):
+            offset = week - start
+            games = actual_by_week.get(week, [])
+            byes = ([by_seed[seed] for seed in range(1, bye_count + 1) if seed in by_seed]
+                    if offset == 0 and bye_count else [])
+            if not games:
+                if offset == 0:
+                    games = opening
+                elif week == end:
+                    games = [{"a": None, "b": None, "aPlaceholder": "Winner of semifinal",
+                              "bPlaceholder": "Winner of semifinal", "aPoints": None, "bPoints": None,
+                              "label": "Championship"}]
+                elif offset == 1 and bye_count:
+                    games = [{"a": by_seed.get(seed, {}).get("manager"), "b": None, "aSeed": seed,
+                              "bPlaceholder": "Winner of quarterfinal", "aPoints": None, "bPoints": None,
+                              "label": "Semifinal"} for seed in range(1, bye_count + 1)]
+                else:
+                    games = [{"a": None, "b": None, "aPlaceholder": "TBD", "bPlaceholder": "TBD",
+                              "aPoints": None, "bPoints": None, "label": "Playoff matchup"}]
+            rounds.append({"week": week, "name": self.round_name(season, week), "games": games, "byes": byes})
+
+        has_results = any(week != live_week for week in actual_by_week)
+        has_live = live_week is not None
+        bye_note = (f"seeds 1–{bye_count} receive first-round byes" if bye_count else "there are no first-round byes")
+        note = ("Live scores are unofficial until Yahoo finalizes them on Tuesday." if has_live
+                else f"Projected from today's standings. Top {count} qualify; {bye_note}." if not has_results
+                else "Final playoff results are shown as they become official on Tuesday.")
+        return {"season": season, "projected": not has_results and not has_live, "hasResults": has_results,
+                "rounds": rounds, "note": note}
+
     def lobby(self, cats, bench, active_streaks, h2h) -> dict:
         L = self.latest
         week_rows = [r for r in self.games("all") if r["season"] == L["season"] and r["week"] == L["week"]]
@@ -1329,7 +1432,7 @@ class Museum:
         return {"headlines": heads, "recordsBroken": broken[:12], "streaks": streaks[:8],
                 "thisWeekInHistory": on_this_week, "historyWeek": upcoming_week if any(
                     r["week"] == upcoming_week for r in history) else L["week"],
-                "standings": standings, "fiercestRivalries": [
+                "standings": standings, "playoffBracket": self.playoff_bracket(standings), "fiercestRivalries": [
                     {"pair": f"{h['a']}--{h['b']}", "a": h["a"], "b": h["b"], "aWins": h["aWins"],
                      "bWins": h["bWins"], "ties": h["ties"], "caption": h["caption"]} for h in fiercest],
                 "totals": {"seasons": len(self.seasons), "games": len(self.games("all")) // 2,
@@ -1409,6 +1512,7 @@ class Museum:
         managers = self.manager_pages(bench, drafts, trades, h2h, unlucky, active, allplay, profile)
         lobby = self.lobby({"records": records, "shame": shame}, bench, active, h2h)
         lobby["live"] = self.live_board(live)
+        lobby["playoffBracket"] = self.playoff_bracket(lobby["standings"], live)
         lobby["previews"] = matchup_previews(self, live if lobby["live"] else None)
         latest_season = self.seasons.get(self.latest["season"], {})
         meta = {

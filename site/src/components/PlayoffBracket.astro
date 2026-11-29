@@ -1,0 +1,52 @@
+---
+import Chip from './Chip.astro';
+
+interface Props {
+  bracket: any;
+  season: number | string;
+  compact?: boolean;
+}
+
+const { bracket, season, compact = false } = Astro.props;
+const won = (game: any, side: 'a' | 'b') => {
+  const other = side === 'a' ? 'b' : 'a';
+  return game[`${side}Points`] != null && game[`${other}Points`] != null && game[`${side}Points`] > game[`${other}Points`];
+};
+const side = (game: any, key: 'a' | 'b') => ({
+  manager: game[key],
+  seed: game[`${key}Seed`],
+  placeholder: game[`${key}Placeholder`],
+  points: game[`${key}Points`],
+});
+---
+
+<div class:list={['bracket', { 'bracket-lobby': compact }]} aria-label={`${season} playoff bracket`}>
+  {bracket.rounds.map((round: any) => (
+    <section class="round">
+      <h3>{round.name} <span class="muted">· Week {round.week}</span></h3>
+      {round.byes?.length > 0 && (
+        <p class="bracket-byes">
+          <span class="kicker">First-round byes</span>
+          {round.byes.map((team: any) => <span class="bracket-bye"><span class="bracket-seed">#{team.seed}</span><Chip id={team.manager} small season={season} /></span>)}
+        </p>
+      )}
+      {round.games.map((game: any) => (
+        <div class:list={['game', { title: game.label === 'Championship', projected: !game.a && !game.b }]}>
+          {game.label && <span class="game-label">{game.label}</span>}
+          {(['a', 'b'] as const).map((key) => {
+            const team = side(game, key);
+            return (
+              <div class:list={['side', { win: won(game, key), 'side-tbd': !team.manager }]} data-manager={team.manager}>
+                <span class="bracket-team">
+                  {team.seed && <span class="bracket-seed">#{team.seed}</span>}
+                  {team.manager ? <Chip id={team.manager} small season={season} /> : <span class="bracket-tbd">{team.placeholder || 'TBD'}</span>}
+                </span>
+                {team.points != null && <span class="num">{team.points.toFixed(2)}</span>}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </section>
+  ))}
+</div>

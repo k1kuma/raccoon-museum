@@ -5,6 +5,7 @@ import Avatar from '../../components/Avatar.astro';
 import ShareButton from '../../components/ShareButton.astro';
 import SegmentLabel from '../../components/SegmentLabel.astro';
 import InfoTip from '../../components/InfoTip.astro';
+import PlayoffBracket from '../../components/PlayoffBracket.astro';
 import { archives, url, fmt, name, recordStr, ordinal } from '../../lib/data';
 
 export function getStaticPaths() {
@@ -63,23 +64,7 @@ const older = archives[idx + 1];
     <div class="panel-head"><h2>Playoff bracket</h2><ShareButton href={url(`${path}#bracket`)} /></div>
     <div class="seg-row"><SegmentLabel segment="playoffs" /><span class="muted">Winners' bracket only; consolation games are in the weekly results.</span></div>
     {s.bracket.length === 0 ? <p class="empty">The playoffs haven't started yet.</p> : (
-      <div class="bracket">
-        {s.bracket.map((round: any) => (
-          <div class="round">
-            <h3>{round.name} <span class="muted">· Week {round.week}</span></h3>
-            {round.games.map((g: any) => {
-              const aWon = g.aPoints > g.bPoints;
-              return (
-                <div class:list={['game', { title: g.label === 'Championship' }]}>
-                  {g.label && <span class="game-label">{g.label}</span>}
-                  <div class:list={['side', { win: aWon }]} data-manager={g.a}><Chip id={g.a} small season={s.season} /><span class="num">{fmt(g.aPoints)}</span></div>
-                  <div class:list={['side', { win: !aWon }]} data-manager={g.b}><Chip id={g.b} small season={s.season} /><span class="num">{fmt(g.bPoints)}</span></div>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      <PlayoffBracket bracket={{ rounds: s.bracket }} season={s.season} />
     )}
   </section>
 
