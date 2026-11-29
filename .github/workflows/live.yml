@@ -6,12 +6,15 @@ name: Live scores
 #
 # The cron fires every 15 minutes all week, but the first step is a seconds-long gate that reads this week's
 # kickoffs from data/nfl_schedule.json (refreshed daily by nfl-schedule.yml) and stops unless a game is on:
-# kickoff −15 min → kickoff +4 h, plus one final refresh after the last window. International, Saturday,
+# kickoff −15 min → kickoff +4 h, plus one final refresh after the last window. A daily forced snapshot is
+# insurance for holiday/short-week games if GitHub delays a narrow game-window cron. International, Saturday,
 # Thanksgiving and Christmas games are picked up automatically. If the schedule file is missing or stale,
 # it falls back to fixed Sunday/Monday/Thursday windows and logs a warning.
 on:
   schedule:
     - cron: "*/15 * * * *"
+    # Daily catch-up at 03:17 UTC (10:17 PM EST / 11:17 PM EDT), offset from GitHub's busy top-of-hour slots.
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -35,9 +38,11 @@ jobs:
             data/nfl_schedule.json
           sparse-checkout-cone-mode: false
 
-      - name: Game window?
+      - name: Game window or daily safety snapshot?
         id: window
-        run: python3 -m museum.nfl_schedule gate ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+        run: >-
+          python3 -m museum.nfl_schedule gate
+          ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *') && '--force' || '' }}
 
   build:
     needs: gate

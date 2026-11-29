@@ -50,6 +50,7 @@ Yahoo Fantasy API ──yfpy──▶ data/league.sqlite ──museum stats─�
 * `.github/workflows/live.yml` shows **live scores** in the Lobby. It follows each week's real NFL schedule:
   * `.github/workflows/nfl-schedule.yml` runs daily. It saves the next ~9 days of kickoff times from ESPN's free public scoreboard (no Yahoo requests) to `data/nfl_schedule.json`, and commits only when kickoffs change.
   * `live.yml` fires every 15 minutes, but its first job is a few-second gate (`python -m museum.nfl_schedule gate`). The gate stops unless a game is on. A game counts as on from 15 minutes before kickoff to 4 hours after (to cover overtime), and overlapping games are merged into one window. One final refresh runs after the last window closes.
+  * A daily 03:17 UTC safety snapshot also bypasses the gate. It catches up after a holiday or short-week game if GitHub delays the narrow game-window schedule.
   * Early international games, Saturday, Wednesday and Friday games, Thanksgiving and Christmas are all covered automatically. Times are stored in UTC, so daylight saving can't shift them.
   * If the schedule file is missing or more than 8 days old, the gate falls back to fixed windows (Sunday 12:45 PM to midnight ET, and Monday/Thursday 8 PM to midnight ET) and logs a warning.
   * Run `python -m museum.nfl_schedule gate` locally to see the computed windows.
@@ -115,7 +116,7 @@ grep '^YAHOO_CLIENT_SECRET=' .env | cut -d= -f2- | gh secret set YAHOO_CLIENT_SE
 
 ### 1b. Scraping with browser cookies (works without API approval)
 
-While Yahoo hasn't approved the API app, the weekly update workflow can read the league's regular web pages instead. These are the same pages you see when you're logged in. It authenticates with your browser's Yahoo cookies, stored as the `YAHOO_COOKIES` secret. OAuth is preferred whenever `YAHOO_REFRESH_TOKEN` is configured, and live scores always use OAuth.
+While Yahoo hasn't approved the API app, the weekly update workflow can read the league's regular web pages instead. These are the same pages you see when you're logged in. It authenticates with your browser's Yahoo cookies, stored as the `YAHOO_COOKIES` secret. OAuth is preferred whenever Yahoo authorizes the app; live scores fall back to the cookie session if the API rejects the request.
 
 1. In a desktop browser, log in at <https://football.fantasysports.yahoo.com/f1/705220>.
 2. Open DevTools (**⌥⌘I** / **F12**) → **Network**, reload the page, and click the first request (`705220`).
