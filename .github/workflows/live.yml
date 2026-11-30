@@ -77,8 +77,8 @@ jobs:
           YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
           YAHOO_REFRESH_TOKEN: ${{ secrets.YAHOO_REFRESH_TOKEN }}
           YAHOO_GAME_ID: ${{ vars.YAHOO_GAME_ID }}
-          # Keep the browser-session credential out of this job entirely when testing OAuth.
-          YAHOO_COOKIES: ${{ inputs.api_only && '' || secrets.YAHOO_COOKIES }}
+          # An inert value prevents GitHub's &&/|| expression fallback from injecting the browser-session secret.
+          YAHOO_COOKIES: ${{ inputs.api_only && 'disabled' || secrets.YAHOO_COOKIES }}
           API_ONLY: ${{ inputs.api_only }}
         run: |
           set +e
