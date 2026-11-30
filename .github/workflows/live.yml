@@ -16,6 +16,12 @@ on:
     # Daily catch-up at 03:17 UTC (10:17 PM EST / 11:17 PM EDT), offset from GitHub's busy top-of-hour slots.
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      api_only:
+        description: "Test Yahoo OAuth/API only; never fall back to browser-session cookies"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,17 +77,23 @@ jobs:
           YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
           YAHOO_REFRESH_TOKEN: ${{ secrets.YAHOO_REFRESH_TOKEN }}
           YAHOO_GAME_ID: ${{ vars.YAHOO_GAME_ID }}
-          YAHOO_COOKIES: ${{ secrets.YAHOO_COOKIES }}
+          # Keep the browser-session credential out of this job entirely when testing OAuth.
+          YAHOO_COOKIES: ${{ inputs.api_only && '' || secrets.YAHOO_COOKIES }}
+          API_ONLY: ${{ inputs.api_only }}
         run: |
           set +e
           python -m museum ingest --live --delay 0
           api_code=$?
-          if [ $api_code -ne 0 ]; then
+          if [ $api_code -ne 0 ] && [ "$API_ONLY" != "true" ]; then
             echo "::notice::Yahoo API fetch failed; trying the browser-session fallback."
             python -m museum scrape --live --delay 0
             code=$?
           else
             code=0
+            if [ $api_code -ne 0 ]; then
+              code=$api_code
+              echo "::error::Yahoo API-only check failed; browser-session fallback was intentionally skipped."
+            fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ $code -ne 0 ]; then
@@ -91,7 +103,7 @@ jobs:
 
       # Opens (or comments on, at most every 6 h) a `scrape-failure` issue; the next good fetch closes it.
       - name: Report live fetch status
-        if: always() && steps.fetch.conclusion != 'skipped'
+        if: always() && steps.fetch.conclusion != 'skipped' && inputs.api_only != true
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
