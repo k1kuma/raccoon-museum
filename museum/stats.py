@@ -1251,6 +1251,42 @@ class Museum:
         return out
 
     # ---------- lobby ----------
+    def playoff_picture(self, standings: list[dict]) -> dict | None:
+        """Return a conservative regular-season playoff picture.
+
+        A team is only called clinched when no possible tie-break can push it out of the
+        field. Conversely, a team stays alive whenever it can still reach a tie for the
+        final spot. Yahoo's points-for tie-breaker is deliberately not projected.
+        """
+        season = self.latest["season"]
+        settings = self.seasons.get(season, {})
+        start, spots = settings.get("playoff_start_week"), settings.get("num_playoff_teams")
+        if (not start or not spots or spots > len(standings) or self.latest["week"] >= start
+                or self.finished(season)):
+            return None
+
+        weeks_left = max(0, start - 1 - self.latest["week"])
+        field_line = standings[spots - 1]["standingPoints"]
+        teams = []
+        for team in standings:
+            points = team["standingPoints"]
+            maximum = points + 2 * weeks_left
+            ahead_at_ceiling = sum(other["standingPoints"] > maximum for other in standings if other != team)
+            can_tie_or_pass = sum(other["standingPoints"] + 2 * weeks_left >= points
+                                  for other in standings if other != team)
+            status = ("clinched" if can_tie_or_pass < spots else
+                      "eliminated" if ahead_at_ceiling >= spots else "alive")
+            teams.append({**team, "status": status, "gamesBack": round(max(0, field_line - points) / 2, 1)})
+
+        return {
+            "spots": spots,
+            "weeksLeft": weeks_left,
+            "clinched": [team for team in teams if team["status"] == "clinched"],
+            "aliveCount": sum(team["status"] != "eliminated" for team in teams),
+            "eliminatedCount": sum(team["status"] == "eliminated" for team in teams),
+            "chasers": [team for team in teams if team["rank"] > spots and team["status"] == "alive"],
+        }
+
     def playoff_bracket(self, standings: list[dict], live: dict | None = None) -> dict | None:
         """Build the current winners' bracket for the Lobby.
 
@@ -1351,7 +1387,7 @@ class Museum:
                 else None if not has_results
                 else "Final playoff results are shown as they become official on Tuesday.")
         return {"season": season, "projected": not has_results and not has_live, "hasResults": has_results,
-                "rounds": rounds, "note": note}
+                "rounds": rounds, "note": note, "picture": self.playoff_picture(standings)}
 
     def lobby(self, cats, bench, active_streaks, h2h) -> dict:
         L = self.latest
@@ -1423,7 +1459,9 @@ class Museum:
         cur = [t for t in self.teams.values() if t["season"] == L["season"]]
         cur.sort(key=lambda t: (-(t["wins"] or 0) - 0.5 * (t["ties"] or 0), -(t["points_for"] or 0)))
         standings = [{"rank": i + 1, "manager": self.mgr(t["team_key"]), "team": t["name"],
-                      "record": record_str(t["wins"], t["losses"], t["ties"]), "pointsFor": t["points_for"]}
+                      "record": record_str(t["wins"], t["losses"], t["ties"]), "pointsFor": t["points_for"],
+                      # Two points for a win and one for a tie keeps games-back precise with tied records.
+                      "standingPoints": 2 * (t["wins"] or 0) + (t["ties"] or 0)}
                      for i, t in enumerate(cur)]
         upcoming_week = L["week"] + 1
         fiercest = sorted([h for h in h2h.values() if h["meetings"] >= 6],

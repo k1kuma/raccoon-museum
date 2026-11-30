@@ -191,6 +191,17 @@ td.win, .win .num, .r-side.win { font-weight: 700; color: var(--green); }
 .playoff-tree { scroll-margin-top: 7rem; }
 .bracket-lobby { margin-top: .8rem; }
 @media (min-width: 760px) { .bracket-lobby .round { min-width: 210px; } }
+.playoff-picture { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .8rem; }
+.playoff-picture-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.playoff-picture-head h3 { font-size: .95rem; margin: 0; }
+.playoff-picture-head .muted { font-size: .82rem; }
+.playoff-summary { display: flex; gap: .55rem 1.25rem; flex-wrap: wrap; margin: .55rem 0; }
+.playoff-summary p { display: flex; align-items: center; gap: .35rem; margin: 0; font-size: .86rem; }
+.playoff-chasers { margin-top: .65rem; }
+.playoff-chasers > .kicker { display: block; margin-bottom: .3rem; }
+.playoff-chasers ul { display: flex; gap: .35rem .65rem; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.playoff-chasers li { align-items: center; border: 1px solid var(--line); border-radius: 999px; display: inline-flex; gap: .25rem; padding: .22rem .45rem; font-size: .82rem; }
+.playoff-caveat { font-size: .75rem; margin: .65rem 0 0; }
 .draft-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table.draft { min-width: 900px; font-size: .75rem; table-layout: fixed; }
 table.draft th, table.draft td { border: 1px solid var(--line); padding: .3rem; }

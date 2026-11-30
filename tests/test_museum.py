@@ -158,6 +158,11 @@ def test_benchmarks_and_carry_use_only_final_regular_weeks(tmp_path):
     assert len(bracket["rounds"]) == 3
     assert len(bracket["rounds"][0]["games"]) == 2
     assert len(bracket["rounds"][0]["byes"]) == 2
+    picture = bracket["picture"]
+    assert picture["spots"] == 6 and picture["weeksLeft"] > 0
+    assert picture["aliveCount"] + picture["eliminatedCount"] == 12
+    assert all(team["rank"] > picture["spots"] and team["gamesBack"] >= 0
+               for team in picture["chasers"])
 
 
 def test_live_week_shows_in_lobby_but_never_touches_records(tmp_path):

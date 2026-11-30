@@ -14,6 +14,8 @@ const preview = live
 const t = lobby.totals;
 const reigning = champions.banners[0];
 const playoffBracket = lobby.playoffBracket;
+const playoffPicture = playoffBracket?.picture;
+const gamesBack = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)} GB`;
 import SegmentLabel from '../components/SegmentLabel.astro';
 ---
 <Base title={meta.leagueName} description={`Headlines, records and lore from ${meta.leagueName}, updated through ${latestLabel}.`} wing="lobby">
@@ -81,6 +83,34 @@ import SegmentLabel from '../components/SegmentLabel.astro';
       </div>
       {playoffBracket.note && <p class="muted live-note">{playoffBracket.note}</p>}
       <PlayoffBracket bracket={playoffBracket} season={playoffBracket.season} compact />
+      {playoffPicture && (
+        <aside class="playoff-picture" aria-label="Playoff status">
+          <div class="playoff-picture-head">
+            <h3>Playoff picture</h3>
+            <span class="muted">{playoffPicture.spots} spots · {playoffPicture.weeksLeft} week{playoffPicture.weeksLeft === 1 ? '' : 's'} left</span>
+          </div>
+          <div class="playoff-summary">
+            <p><span class="kicker">Clinched</span> {playoffPicture.clinched.length
+              ? playoffPicture.clinched.map((team: any) => <Chip id={team.manager} small season={playoffBracket.season} />)
+              : 'None yet'}</p>
+            <p><span class="kicker">Still alive</span> {playoffPicture.aliveCount} team{playoffPicture.aliveCount === 1 ? '' : 's'}{playoffPicture.eliminatedCount ? ` · ${playoffPicture.eliminatedCount} eliminated` : ''}</p>
+          </div>
+          {playoffPicture.chasers.length > 0 && (
+            <div class="playoff-chasers">
+              <span class="kicker">Chasing the #{playoffPicture.spots} seed</span>
+              <ul>
+                {playoffPicture.chasers.map((team: any) => (
+                  <li data-manager={team.manager}>
+                    <span class="bracket-seed">#{team.rank}</span><Chip id={team.manager} small season={playoffBracket.season} />
+                    <span class="muted">{gamesBack(team.gamesBack)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p class="playoff-caveat muted">Games back uses record only; Yahoo’s points-for tiebreaker can still decide a tie.</p>
+        </aside>
+      )}
       {playoffBracket.hasResults && <p class="more"><a href={url(`archives/${playoffBracket.season}#bracket`)}>View the season archive →</a></p>}
     </section>
   )}
@@ -148,61 +178,29 @@ import SegmentLabel from '../components/SegmentLabel.astro';
     )}
   </section>
 
-  <div class="grid-2">
-    <section class="panel" id="streaks">
-      <div class="panel-head"><h2>Streak watch <SegmentLabel segment="regular" /></h2><ShareButton href={url('#streaks')} /></div>
-      {lobby.streaks.length === 0 ? <p class="empty">No active streaks of note.</p> : (
-        <ul class="headlines">
-          {lobby.streaks.map((s: any) => (
-            <li data-manager={s.manager}><span class="kicker">{s.display}</span> {s.caption}</li>
-          ))}
-        </ul>
-      )}
-    </section>
-
-    <section class="panel" id="on-this-week">
-      <div class="panel-head"><h2>On this week in history <span class="muted">· Week {lobby.historyWeek}</span></h2><ShareButton href={url('#on-this-week')} /></div>
-      {lobby.thisWeekInHistory.length === 0 ? <p class="empty">History is still being written.</p> : (
-        <ul class="headlines">
-          {lobby.thisWeekInHistory.map((h: any) => <li data-manager={h.manager}>{h.text}</li>)}
-        </ul>
-      )}
-    </section>
-  </div>
-
-  <div class="grid-2">
-    <section class="panel" id="standings">
-      <div class="panel-head"><h2>{meta.latest.season} standings <SegmentLabel segment="regular" /></h2><ShareButton href={url('#standings')} /></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>#</th><th>Manager</th><th>Record</th><th class="num">PF</th></tr></thead>
-          <tbody>
-            {lobby.standings.map((s: any) => (
-              <tr data-manager={s.manager}>
-                <td>{s.rank}</td>
-                <td><Chip id={s.manager} small /><span class="team-name">{s.team}</span></td>
-                <td>{s.record}</td>
-                <td class="num">{fmt(s.pointsFor)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel" id="rivalries">
-      <div class="panel-head"><h2>Fiercest rivalries <SegmentLabel segment="regular" /></h2><ShareButton href={url('#rivalries')} /></div>
+  <section class="panel" id="streaks">
+    <div class="panel-head"><h2>Streak watch <SegmentLabel segment="regular" /></h2><ShareButton href={url('#streaks')} /></div>
+    {lobby.streaks.length === 0 ? <p class="empty">No active streaks of note.</p> : (
       <ul class="headlines">
-        {lobby.fiercestRivalries.map((r: any) => (
-          <li data-pair={r.pair}>
-            <Matchup a={r.a} b={r.b} href={`rivalry/${r.pair}`} />
-            <p class="caption">{r.caption}</p>
-          </li>
+        {lobby.streaks.map((s: any) => (
+          <li data-manager={s.manager}><span class="kicker">{s.display}</span> {s.caption}</li>
         ))}
       </ul>
-      <a class="more" href={url('rivalry')}>Enter the Rivalry Room →</a>
-    </section>
-  </div>
+    )}
+  </section>
+
+  <section class="panel" id="rivalries">
+    <div class="panel-head"><h2>Fiercest rivalries <SegmentLabel segment="regular" /></h2><ShareButton href={url('#rivalries')} /></div>
+    <ul class="headlines">
+      {lobby.fiercestRivalries.map((r: any) => (
+        <li data-pair={r.pair}>
+          <Matchup a={r.a} b={r.b} href={`rivalry/${r.pair}`} />
+          <p class="caption">{r.caption}</p>
+        </li>
+      ))}
+    </ul>
+    <a class="more" href={url('rivalry')}>Enter the Rivalry Room →</a>
+  </section>
 
   {meta.lore.length > 0 && (
     <section class="panel" id="lore">
