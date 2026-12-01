@@ -1,48 +1,8 @@
 {
- "fetched_at": "2026-11-29T10:01:30Z",
- "from": "2026-11-28",
- "to": "2026-12-07",
+ "fetched_at": "2026-12-01T10:02:19Z",
+ "from": "2026-11-30",
+ "to": "2026-12-09",
  "games": [
-  {
-   "kickoff": "2026-11-29T18:00Z",
-   "name": "ATL @ MIN"
-  },
-  {
-   "kickoff": "2026-11-29T18:00Z",
-   "name": "BAL @ HOU"
-  },
-  {
-   "kickoff": "2026-11-29T18:00Z",
-   "name": "NO @ CIN"
-  },
-  {
-   "kickoff": "2026-11-29T18:00Z",
-   "name": "NYG @ IND"
-  },
-  {
-   "kickoff": "2026-11-29T18:00Z",
-   "name": "NYJ @ MIA"
-  },
-  {
-   "kickoff": "2026-11-29T18:00Z",
-   "name": "TEN @ JAX"
-  },
-  {
-   "kickoff": "2026-11-29T21:05Z",
-   "name": "NE @ LAC"
-  },
-  {
-   "kickoff": "2026-11-29T21:25Z",
-   "name": "SEA @ SF"
-  },
-  {
-   "kickoff": "2026-11-29T21:25Z",
-   "name": "WSH @ ARI"
-  },
-  {
-   "kickoff": "2026-11-30T01:20Z",
-   "name": "LV @ CLE"
-  },
   {
    "kickoff": "2026-12-01T01:15Z",
    "name": "CAR @ TB"
