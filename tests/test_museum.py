@@ -1,7 +1,7 @@
 import json
 from datetime import date
 
-from museum import ingest, lineup, sample, stats
+from museum import db, ingest, lineup, sample, stats
 
 
 def test_optimal_lineup_uses_flex_and_ignores_ir():
@@ -27,17 +27,49 @@ def test_as_list_unwraps_yahoo_shapes():
 
 def test_live_snapshot_from_api_matchups():
     matchups = [{"matchup": {"status": "midevent", "teams": {"team": [
-        {"team_key": "1.l.2.t.3", "team_points": {"total": "91.4"},
+        {"team_key": "470.l.705220.t.3", "team_id": "3", "team_points": {"total": "91.4"},
          "team_projected_points": {"total": "110.2"}},
-        {"team_key": "1.l.2.t.4", "team_points": {"total": "88.1"},
+        {"team_key": "470.l.705220.t.4", "team_id": "4", "team_points": {"total": "88.1"},
          "team_projected_points": {"total": "99.9"}},
     ]}}}]
-    snapshot = ingest.live_snapshot_from_matchups(matchups, 2026, 12)
+    snapshot = ingest.live_snapshot_from_matchups(matchups, 2026, 12, "705220")
     assert snapshot["season"] == 2026 and snapshot["week"] == 12 and not snapshot["final"]
     assert snapshot["games"][0]["teams"] == [
-        {"teamKey": "1.l.2.t.3", "points": 91.4, "projected": 110.2},
-        {"teamKey": "1.l.2.t.4", "points": 88.1, "projected": 99.9},
+        {"teamKey": "2026.l.705220.t.3", "points": 91.4, "projected": 110.2},
+        {"teamKey": "2026.l.705220.t.4", "points": 88.1, "projected": 99.9},
     ]
+
+
+def test_api_team_keys_merge_into_scraper_keys(tmp_path):
+    conn = db.connect(tmp_path / "league.sqlite")
+    api_keys = ["470.l.705220.t.1", "470.l.705220.t.2"]
+    for tid, key in enumerate(api_keys, start=1):
+        db.upsert(conn, "teams", {"team_key": f"2026.l.705220.t.{tid}", "season": 2026,
+                                   "team_id": tid, "name": f"T{tid}", "manager_guid": f"real-{tid}"})
+        db.upsert(conn, "teams", {"team_key": key, "season": 2026, "team_id": tid, "name": f"T{tid}"})
+    db.upsert(conn, "matchups", {"season": 2026, "week": 12, "matchup_idx": 0,
+                                  "team_key": api_keys[0], "opponent_key": api_keys[1]})
+    db.upsert(conn, "matchups", {"season": 2026, "week": 12, "matchup_idx": 0,
+                                  "team_key": api_keys[1], "opponent_key": api_keys[0]})
+
+    ingest.normalize_season_team_keys(conn, 2026, "705220")
+    assert [r[0] for r in conn.execute("SELECT team_key FROM teams ORDER BY team_id")] == [
+        "2026.l.705220.t.1", "2026.l.705220.t.2"]
+    assert [r[0] for r in conn.execute("SELECT manager_guid FROM teams ORDER BY team_id")] == ["real-1", "real-2"]
+    assert [tuple(r) for r in conn.execute("SELECT team_key, opponent_key FROM matchups ORDER BY team_key")] == [
+        ("2026.l.705220.t.1", "2026.l.705220.t.2"),
+        ("2026.l.705220.t.2", "2026.l.705220.t.1"),
+    ]
+
+
+def test_hidden_api_manager_recovers_prior_visible_identity(tmp_path):
+    conn = db.connect(tmp_path / "league.sqlite")
+    db.upsert(conn, "teams", {"team_key": "2025.l.1.t.3", "season": 2025, "team_id": 3,
+                               "name": "Roomba Raiders", "manager_guid": "matt-guid", "manager_nickname": "Matt"})
+    db.upsert(conn, "teams", {"team_key": "2026.l.705220.t.3", "season": 2026, "team_id": 3,
+                               "name": "Roomba Raiders", "manager_guid": "--hidden--", "manager_nickname": "Matt"})
+    ingest.normalize_season_team_keys(conn, 2026, "705220")
+    assert conn.execute("SELECT manager_guid FROM teams WHERE season=2026").fetchone()[0] == "matt-guid"
 
 
 def test_sample_to_stats_end_to_end(tmp_path):

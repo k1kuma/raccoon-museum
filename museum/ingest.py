@@ -91,6 +91,85 @@ def positions(p: dict) -> list[str]:
     return out
 
 
+def canonical_team_key(season: int, league_id: str, team_id: Any) -> str | None:
+    """Stable key shared by API and browser-scraper data for one league season.
+
+    Yahoo's API prefixes a team key with a numeric *game* id (for example
+    ``470.l.705220.t.1``), whereas the scraper has always used the season
+    (``2026.l.705220.t.1``). The game id changes without changing the team.
+    """
+    tid = intval(team_id)
+    return f"{season}.l.{league_id}.t.{tid}" if tid else None
+
+
+def canonicalize_team_key(season: int, league_id: str, team_key: Any) -> str | None:
+    """Convert a Yahoo API/scraper team key to this project's stable key."""
+    raw = str(team_key or "")
+    _, marker, team_id = raw.rpartition(".t.")
+    return canonical_team_key(season, league_id, team_id) if marker else None
+
+
+def has_manager_identity(guid: Any) -> bool:
+    return bool(guid and str(guid).lower() not in {"--", "--hidden--", "hidden"})
+
+
+def restore_hidden_manager_ids(conn, season: int) -> None:
+    """Use a prior visible Yahoo GUID when the API masks a current manager."""
+    rows = conn.execute("SELECT team_key, manager_guid, manager_nickname FROM teams WHERE season=?", (season,))
+    for row in rows:
+        if has_manager_identity(row["manager_guid"]) or not row["manager_nickname"]:
+            continue
+        prior = conn.execute(
+            """SELECT manager_guid FROM teams
+               WHERE season != ? AND lower(manager_nickname) = lower(?)
+                 AND manager_guid NOT IN ('', '--', '--hidden--', 'hidden')
+               ORDER BY season DESC LIMIT 1""",
+            (season, row["manager_nickname"]),
+        ).fetchone()
+        if prior:
+            conn.execute("UPDATE teams SET manager_guid=? WHERE team_key=?", (prior["manager_guid"], row["team_key"]))
+
+
+def normalize_season_team_keys(conn, season: int, league_id: str) -> None:
+    """Migrate old API game-id keys to the stable keys used throughout the site.
+
+    This is intentionally safe to run on every API ingest. Newer API standings
+    replace old scraped standings, while a visible scraper manager identity wins
+    over Yahoo's masked ``--hidden--`` value.
+    """
+    rows = [dict(row) for row in conn.execute("SELECT * FROM teams WHERE season=?", (season,))]
+    renames = [(row, canonical_team_key(season, league_id, row["team_id"])) for row in rows]
+    for old_row, new in renames:
+        old = old_row["team_key"]
+        if not new or old == new:
+            continue
+        conn.execute("UPDATE OR REPLACE matchups SET team_key=? WHERE season=? AND team_key=?", (new, season, old))
+        conn.execute("UPDATE OR REPLACE matchups SET opponent_key=? WHERE season=? AND opponent_key=?", (new, season, old))
+        conn.execute("UPDATE OR REPLACE roster_slots SET team_key=? WHERE season=? AND team_key=?", (new, season, old))
+        conn.execute("UPDATE OR REPLACE schedule SET team_key=? WHERE season=? AND team_key=?", (new, season, old))
+        conn.execute("UPDATE OR REPLACE schedule SET opponent_key=? WHERE season=? AND opponent_key=?", (new, season, old))
+        conn.execute("UPDATE draft_picks SET team_key=? WHERE season=? AND team_key=?", (new, season, old))
+        conn.execute("UPDATE transaction_players SET source_team_key=? WHERE source_team_key=?", (new, old))
+        conn.execute("UPDATE transaction_players SET destination_team_key=? WHERE destination_team_key=?", (new, old))
+        current = conn.execute("SELECT * FROM teams WHERE team_key=?", (new,)).fetchone()
+        if current:
+            # API standings are newer, but API manager GUIDs are often intentionally masked.
+            conn.execute(
+                """UPDATE teams SET name=?, manager_guid=?, manager_nickname=?, logo_url=?, final_rank=?,
+                   playoff_seed=?, wins=?, losses=?, ties=?, points_for=?, points_against=?, moves=?, trades=?,
+                   draft_grade=? WHERE team_key=?""",
+                (old_row["name"], old_row["manager_guid"] if has_manager_identity(old_row["manager_guid"])
+                 else current["manager_guid"], old_row["manager_nickname"] or current["manager_nickname"],
+                 old_row["logo_url"] or current["logo_url"], old_row["final_rank"], old_row["playoff_seed"],
+                 old_row["wins"], old_row["losses"], old_row["ties"], old_row["points_for"],
+                 old_row["points_against"], old_row["moves"], old_row["trades"], old_row["draft_grade"], new),
+            )
+            conn.execute("DELETE FROM teams WHERE team_key=?", (old,))
+        else:
+            conn.execute("UPDATE teams SET team_key=? WHERE team_key=?", (new, old))
+    restore_hidden_manager_ids(conn, season)
+
+
 # ---------- Yahoo client ----------
 class Yahoo:
     def __init__(self, delay: float, deadline: float):
@@ -211,6 +290,11 @@ def ingest_season(y: Yahoo, conn, league_id: str, game_id: str, meta: dict, full
     current_week = intval(meta.get("current_week"), end_week)
     last_completed = end_week if finished else max(start_week - 1, current_week - 1)
 
+    # The scraper's season-based key predates API support. Repair any prior API
+    # game-id keys before querying the team list so one league can never become
+    # two parallel sets of teams in the odds model.
+    normalize_season_team_keys(conn, season, str(league_id))
+
     db.upsert(conn, "seasons", {
         "season": season, "league_key": league_key, "league_id": str(league_id), "game_id": str(game_id),
         "name": meta.get("name"), "num_teams": intval(meta.get("num_teams")), "start_week": start_week,
@@ -227,10 +311,18 @@ def ingest_season(y: Yahoo, conn, league_id: str, game_id: str, meta: dict, full
         managers = as_list(t.get("managers"), "manager")
         m = managers[0] if managers else {}
         logos = as_list(t.get("team_logos"), "team_logo")
+        team_key = canonical_team_key(season, str(league_id), t.get("team_id"))
+        existing = conn.execute("SELECT manager_guid, manager_nickname, logo_url FROM teams WHERE team_key=?",
+                                (team_key,)).fetchone()
         db.upsert(conn, "teams", {
-            "team_key": t.get("team_key"), "season": season, "team_id": intval(t.get("team_id")),
-            "name": t.get("name"), "manager_guid": m.get("guid"), "manager_nickname": m.get("nickname"),
-            "logo_url": logos[0].get("url") if logos and isinstance(logos[0], dict) else None,
+            "team_key": team_key,
+            "season": season, "team_id": intval(t.get("team_id")),
+            "name": t.get("name"),
+            "manager_guid": m.get("guid") if has_manager_identity(m.get("guid")) else
+                            (existing["manager_guid"] if existing else m.get("guid")),
+            "manager_nickname": m.get("nickname") or (existing["manager_nickname"] if existing else None),
+            "logo_url": (logos[0].get("url") if logos and isinstance(logos[0], dict) else None)
+                        or (existing["logo_url"] if existing else None),
             "final_rank": intval(ts.get("rank")), "playoff_seed": intval(ts.get("playoff_seed")),
             "wins": intval(totals.get("wins"), 0), "losses": intval(totals.get("losses"), 0),
             "ties": intval(totals.get("ties"), 0), "points_for": num(ts.get("points_for"), 0.0),
@@ -261,8 +353,10 @@ def ingest_season(y: Yahoo, conn, league_id: str, game_id: str, meta: dict, full
                 result = "T" if tied else ("W" if winner == me.get("team_key") else "L") if winner else \
                     ("W" if mp > tp else "L" if mp < tp else "T")
                 db.upsert(conn, "matchups", {
-                    "season": season, "week": week, "matchup_idx": idx, "team_key": me.get("team_key"),
-                    "opponent_key": them.get("team_key"), "points": mp, "opponent_points": tp,
+                    "season": season, "week": week, "matchup_idx": idx,
+                    "team_key": canonical_team_key(season, str(league_id), me.get("team_id")),
+                    "opponent_key": canonical_team_key(season, str(league_id), them.get("team_id")),
+                    "points": mp, "opponent_points": tp,
                     "projected": num(dig(me, "team_projected_points", "total")),
                     "is_playoffs": intval(mu.get("is_playoffs"), 0),
                     "is_consolation": intval(mu.get("is_consolation"), 0), "result": result,
@@ -317,7 +411,8 @@ def ingest_draft(y: Yahoo, conn, league_id, game_id, season, finished, last_comp
             log.warning("player %s season stats unavailable: %s", player_key, exc)
         db.upsert(conn, "draft_picks", {
             "season": season, "pick": intval(d.get("pick")), "round": intval(d.get("round")),
-            "team_key": d.get("team_key"), "player_key": player_key, "player_name": name or player_key,
+            "team_key": canonicalize_team_key(season, str(league_id), d.get("team_key")),
+            "player_key": player_key, "player_name": name or player_key,
             "position": position, "season_points": points, "cost": intval(d.get("cost")),
         })
     db.mark_fetched(conn, key)
@@ -355,13 +450,13 @@ def ingest_transactions(y: Yahoo, conn, league_id, game_id, season) -> None:
             db.upsert(conn, "transaction_players", {
                 "transaction_key": tkey, "player_key": p.get("player_key"), "player_name": player_name(p),
                 "position": p.get("display_position"), "action": data.get("type") or tx.get("type"),
-                "source_team_key": data.get("source_team_key") or None,
-                "destination_team_key": data.get("destination_team_key") or None,
+                "source_team_key": canonicalize_team_key(season, str(league_id), data.get("source_team_key")),
+                "destination_team_key": canonicalize_team_key(season, str(league_id), data.get("destination_team_key")),
             })
     conn.commit()
 
 
-def live_snapshot_from_matchups(matchups: list[dict], season: int, week: int) -> dict:
+def live_snapshot_from_matchups(matchups: list[dict], season: int, week: int, league_id: str) -> dict:
     """Convert the API's current-week scoreboard into the site's small live payload."""
     games = []
     statuses = []
@@ -371,7 +466,7 @@ def live_snapshot_from_matchups(matchups: list[dict], season: int, week: int) ->
             continue
         statuses.append(str(matchup.get("status") or "").lower())
         games.append({"label": matchup.get("matchup_recap_title") or "", "teams": [
-            {"teamKey": team.get("team_key"),
+            {"teamKey": canonical_team_key(season, league_id, team.get("team_id")),
              "points": num(dig(team, "team_points", "total"), 0.0),
              "projected": num(dig(team, "team_projected_points", "total"))}
             for team in teams
@@ -400,7 +495,7 @@ def run_live(args) -> int:
         raise SystemExit("Yahoo did not return the current season/week for this league.")
     matchups = y.call(args.league_id, resolved_game_id, "get_league_matchups_by_week", week)
     out = getattr(args, "live_out", None) or config.LIVE_JSON
-    snapshot = live_snapshot_from_matchups(matchups, season, week)
+    snapshot = live_snapshot_from_matchups(matchups, season, week, str(args.league_id))
     out.write_text(json.dumps(snapshot, ensure_ascii=False))
     log.info("Live: %s week %s, %s games, final=%s → %s", season, week, len(snapshot["games"]),
              snapshot["final"], out)
