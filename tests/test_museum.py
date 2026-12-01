@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from types import SimpleNamespace
 
 from museum import db, ingest, lineup, sample, stats
 
@@ -38,6 +39,26 @@ def test_live_snapshot_from_api_matchups():
         {"teamKey": "2026.l.705220.t.3", "points": 91.4, "projected": 110.2},
         {"teamKey": "2026.l.705220.t.4", "points": 88.1, "projected": 99.9},
     ]
+
+
+def test_run_live_writes_api_snapshot(monkeypatch, tmp_path):
+    class FakeYahoo:
+        def __init__(self, **_kwargs):
+            pass
+
+        def call(self, _league_id, _game_id, method, *args):
+            if method == "get_league_metadata":
+                return {"season": "2026", "current_week": "13", "game_id": "470"}
+            assert method == "get_league_matchups_by_week" and args == (13,)
+            return {"matchup": {"status": "preevent", "teams": {"team": [
+                {"team_id": "3", "team_points": {"total": "0"}},
+                {"team_id": "4", "team_points": {"total": "0"}},
+            ]}}}
+
+    monkeypatch.setattr(ingest, "Yahoo", FakeYahoo)
+    out = tmp_path / "live.json"
+    assert ingest.run_live(SimpleNamespace(delay=0, time_budget=1, league_id="705220", live_out=out)) == 0
+    assert json.loads(out.read_text())["games"][0]["teams"][0]["teamKey"] == "2026.l.705220.t.3"
 
 
 def test_api_team_keys_merge_into_scraper_keys(tmp_path):

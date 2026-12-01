@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from . import db, yahoo_auth
+from . import config, db, yahoo_auth
 
 log = logging.getLogger("museum.ingest")
 
