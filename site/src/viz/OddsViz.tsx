@@ -16,12 +16,22 @@ export interface Team { id: string; name: string; color: string }
 interface Props { history: OddsWeek[]; teams: Team[]; label: string }
 
 const METRICS: [Metric, string][] = [['playoff', 'Playoffs'], ['bye', 'Bye'], ['title', 'Title'], ['last', 'Last place']];
-const M = { top: 12, right: 14, bottom: 40, left: 40 };
+const M = { top: 12, right: 14, bottom: 56, left: 40 };
+// A chart-only palette with clear hue and lightness separation. Keep the mapping
+// stable by manager id so a manager's line does not change color week to week.
+const ODDS_COLORS = ['#332288', '#cc6677', '#117733', '#aa4499', '#4477aa', '#999933',
+  '#882255', '#44aa99', '#ee6677', '#228833', '#88ccee', '#ccbb44'];
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 export default function OddsViz(props: Props) {
   const [metric, setMetric] = useState<Metric>('playoff');
   const [focus, setFocus] = useState<string | null>(null);
+  const chartTeams = useMemo(() => {
+    const colors = new Map([...props.teams]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((team, i) => [team.id, ODDS_COLORS[i % ODDS_COLORS.length]]));
+    return props.teams.map((team) => ({ ...team, color: colors.get(team.id) ?? team.color }));
+  }, [props.teams]);
   useEffect(() => {
     try { const me = localStorage.getItem('ffm-me'); if (me && props.teams.some((t) => t.id === me)) setFocus(me); } catch {}
   }, []);
@@ -34,11 +44,11 @@ export default function OddsViz(props: Props) {
       </div>
       <div className="viz-odds-plot">
         <ParentSize initialSize={{ width: 600, height: 300 }} debounceTime={40}>
-          {({ width, height }) => <Chart {...props} metric={metric} focus={focus} width={width || 600} height={height || 300} />}
+          {({ width, height }) => <Chart {...props} teams={chartTeams} metric={metric} focus={focus} width={width || 600} height={height || 300} />}
         </ParentSize>
       </div>
       <ul className="viz-legend" aria-label="Highlight a team">
-        {props.teams.map((t) => (
+        {chartTeams.map((t) => (
           <li key={t.id}>
             <button type="button" className={focus === t.id ? 'is-focus' : undefined} aria-pressed={focus === t.id}
               style={{ backgroundColor: `${t.color}1f`, borderColor: `${t.color}88` }}
@@ -98,7 +108,7 @@ function Chart({ history, teams, label, metric, focus, width, height }: Props & 
             const dim = focus && focus !== t.id;
             return (
               <LinePath key={t.id} data={history} x={(h) => x(h.week)} y={(h) => y(h.teams[t.id]?.[metric] ?? 0)}
-                stroke={dim ? '#c9ccd1' : t.color} strokeWidth={focus === t.id ? 3.5 : 2} strokeOpacity={dim ? 0.8 : 0.95}
+                stroke={t.color} strokeWidth={focus === t.id ? 3.5 : dim ? 1.75 : 2} strokeOpacity={dim ? 0.3 : 0.95}
                 strokeLinejoin="round" />
             );
           })}
