@@ -40,7 +40,9 @@ export default function OddsViz(props: Props) {
       <ul className="viz-legend" aria-label="Highlight a team">
         {props.teams.map((t) => (
           <li key={t.id}>
-            <button type="button" aria-pressed={focus === t.id} onClick={() => setFocus(focus === t.id ? null : t.id)}>
+            <button type="button" className={focus === t.id ? 'is-focus' : undefined} aria-pressed={focus === t.id}
+              style={{ backgroundColor: `${t.color}1f`, borderColor: `${t.color}88` }}
+              onClick={() => setFocus(focus === t.id ? null : t.id)}>
               <i style={{ background: t.color }} />{t.name}
             </button>
           </li>
@@ -81,7 +83,8 @@ function Chart({ history, teams, label, metric, focus, width, height }: Props & 
   const every = iw / history.length < 26 ? 2 : 1;
   const metricName = METRICS.find(([k]) => k === metric)![1];
   const ranked = sel ? [...teams].sort((a, b) => (sel.teams[b.id]?.[metric] ?? 0) - (sel.teams[a.id]?.[metric] ?? 0)) : [];
-  const say = sel ? `Week ${sel.week} ${metricName} odds: ${ranked.slice(0, 4).map((t) => `${t.name} ${pct(sel.teams[t.id]?.[metric] ?? 0)}`).join(', ')}` : '';
+  const hopefuls = ranked.filter((t) => (sel?.teams[t.id]?.[metric] ?? 0) > 0);
+  const say = sel ? `Week ${sel.week} ${metricName} odds: ${hopefuls.map((t) => `${t.name} ${pct(sel.teams[t.id]?.[metric] ?? 0)}`).join(', ') || 'none'}` : '';
 
   return (
     <div ref={box} className="viz-box">
@@ -116,7 +119,7 @@ function Chart({ history, teams, label, metric, focus, width, height }: Props & 
         <Tip x={tooltipLeft} y={M.top} width={width} place="side">
           <div className="viz-tt-h"><span>After week {sel.week}</span><span className="viz-tt-sub">{metricName}</span></div>
           <dl>
-            {ranked.slice(0, 6).map((t) => (
+            {hopefuls.map((t) => (
               <Fragment key={t.id}>
                 <dt className={t.id === focus ? 'is-focus' : ''}><i className="viz-dot" style={{ background: t.color }} />{t.name}</dt>
                 <dd>{pct(sel.teams[t.id]?.[metric] ?? 0)}</dd>
