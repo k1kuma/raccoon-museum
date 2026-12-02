@@ -5,13 +5,13 @@ import Avatar from './Avatar.astro';
 const live = lobby.live;
 let status = '';
 let href = '';
-let games: { a: string; b: string; ap: number | null; bp: number | null; label?: string | null }[] = [];
+let games: { a: string; b: string; ap: number | null; bp: number | null; label?: string | null; spread?: number | null; total?: number | null }[] = [];
 let week = 0;
 if (live?.games?.length) {
   week = live.week;
   status = live.final ? 'Final' : live.started ? 'Live' : 'Upcoming';
   href = '#live';
-  games = live.games.map((g: any) => ({ a: g.a.manager, b: g.b.manager, ap: g.a.points, bp: g.b.points, label: g.label }));
+  games = live.games.map((g: any) => ({ a: g.a.manager, b: g.b.manager, ap: g.a.points, bp: g.b.points, label: g.label, spread: g.spread, total: g.total }));
 } else {
   const season = archives.find((s: any) => s.season === meta.latest.season);
   const wk = season?.weeks.find((w: any) => w.week === meta.latest.week);
@@ -23,6 +23,11 @@ if (live?.games?.length) {
   }
 }
 const lead = (x: number | null, y: number | null) => x != null && y != null && x > y;
+const museumLine = (g: typeof games[number]) => {
+  if (g.spread == null) return null;
+  if (g.spread === 0) return 'Museum line: PK';
+  return `Museum line: ${name(g.spread > 0 ? g.a : g.b)} -${fmt(Math.abs(g.spread), 1)}`;
+};
 ---
 {games.length > 0 && (
   <div class="scorestrip" aria-label={`Week ${week} scoreboard`}>
@@ -42,6 +47,12 @@ const lead = (x: number | null, y: number | null) => x != null && y != null && x
                   <span class="ss-pts">{fmt(p as number, 1)}</span>
                 </span>
               ))}
+              {(g.spread != null || g.total != null) && (
+                <span class="ss-odds">
+                  {museumLine(g) && <span>{museumLine(g)}</span>}
+                  {g.total != null && <span>O/U {fmt(g.total, 1)}</span>}
+                </span>
+              )}
             </a>
           </li>
         ))}

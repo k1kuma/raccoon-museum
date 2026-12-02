@@ -15,7 +15,7 @@ from . import config, db, lineup
 from . import draft as draft_mod
 from . import season as season_mod
 from .managers import Resolver, load_config
-from .preview import matchup_previews, point_spread
+from .preview import matchup_previews, point_spread, point_total
 
 TOP_N = 25
 # Record Book segments, and the game types each one includes. Consolation games only appear in the Toilet Bowl.
@@ -1503,9 +1503,11 @@ class Museum:
             proj = None
             if a["projected"] is not None and b["projected"] is not None and a["projected"] != b["projected"]:
                 proj = "a" if a["projected"] > b["projected"] else "b"
-            spread = point_spread(*(completed[t["teamKey"]] for t in g["teams"]))
+            recent = [completed[t["teamKey"]] for t in g["teams"]]
+            spread = point_spread(*recent)
+            total = point_total(*recent)
             games.append({"label": g.get("label", ""), "a": a, "b": b, "leader": lead,
-                          "projectedWinner": proj, "spread": spread})
+                          "projectedWinner": proj, "spread": spread, "total": total})
         if not games:
             return None
         started = any(g[s]["points"] for g in games for s in ("a", "b"))
