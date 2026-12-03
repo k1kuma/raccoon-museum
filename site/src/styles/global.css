@@ -433,7 +433,6 @@ table.draft tbody th { background: var(--paper) !important; }
 .ss-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 6.5rem; }
 .ss-pts { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .ss-lead { color: var(--ink); font-weight: 700; }
-.ss-odds { display: flex; justify-content: space-between; gap: .65rem; margin-top: .25rem; padding-top: .25rem; border-top: 1px solid #ebecee; color: var(--muted); font: 700 .62rem/1.35 var(--head); letter-spacing: .035em; text-transform: uppercase; white-space: nowrap; }
 .ss-game.is-me a { background: var(--me); }
 
 @media (max-width: 719px) {

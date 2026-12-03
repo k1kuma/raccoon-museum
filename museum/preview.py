@@ -10,13 +10,6 @@ def point_spread(a_scores, b_scores):
     return round((mean(a_scores[-5:]) - mean(b_scores[-5:])) * 2) / 2
 
 
-def point_total(a_scores, b_scores):
-    """Return the expected combined score, rounded to a half point, from recent form."""
-    if len(a_scores) < 5 or len(b_scores) < 5:
-        return None
-    return round((mean(a_scores[-5:]) + mean(b_scores[-5:])) * 2) / 2
-
-
 def matchup_previews(museum, live):
     fixtures = defaultdict(dict)
     results = defaultdict(list)
