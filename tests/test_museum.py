@@ -2,7 +2,7 @@ import json
 from datetime import date
 from types import SimpleNamespace
 
-from museum import db, ingest, lineup, sample, stats
+from museum import db, ingest, lineup, preview, sample, stats
 
 
 def test_optimal_lineup_uses_flex_and_ignores_ir():
@@ -24,6 +24,14 @@ def test_as_list_unwraps_yahoo_shapes():
     assert ingest.as_list({"position": "WR"}, "position") == ["WR"]
     assert ingest.as_list({"a": 1}, "team") == [{"a": 1}]
     assert ingest.as_list(None, "team") == []
+
+
+def test_ticker_odds_use_recent_scores():
+    a = [100, 110, 120, 130, 140]
+    b = [90, 100, 110, 120, 130]
+    assert preview.point_spread(a, b) == 10
+    assert preview.point_total(a, b) == 230
+    assert preview.point_total(a[:4], b) is None
 
 def test_live_snapshot_from_api_matchups():
     matchups = [{"matchup": {"status": "midevent", "teams": {"team": [
