@@ -1389,6 +1389,45 @@ class Museum:
         return {"season": season, "projected": not has_results and not has_live, "hasResults": has_results,
                 "rounds": rounds, "note": note, "picture": self.playoff_picture(standings)}
 
+    def playoff_race(self, standings: list[dict], live: dict | None) -> dict | None:
+        """Rank the current week's matchups by their impact on the playoff field."""
+        picture = self.playoff_picture(standings)
+        if not picture or not live or picture["weeksLeft"] > 3:
+            return None
+        if live.get("season") != self.latest["season"] or live.get("week") != self.latest["week"] + 1:
+            return None
+
+        spots = picture["spots"]
+        field_size = 1
+        while field_size * 2 <= spots:
+            field_size *= 2
+        byes = max(0, spots - field_size)
+        by_manager = {team["manager"]: team for team in standings}
+        field_line = standings[spots - 1]["standingPoints"]
+        games = []
+        for game in live.get("games", []):
+            a = by_manager.get(game["a"]["manager"])
+            b = by_manager.get(game["b"]["manager"])
+            if not a or not b:
+                continue
+            a_rank, b_rank = a["rank"], b["rank"]
+            crosses_line = (a_rank <= spots) != (b_rank <= spots)
+            near_bubble = max(a_rank, b_rank) <= spots + 3 and min(a_rank, b_rank) <= spots + 1
+            bye_race = byes and max(a_rank, b_rank) <= byes + 1
+            tag = ("Playoff-line showdown" if crosses_line else "Bye race" if bye_race else
+                   "Playoff chase" if near_bubble else "Postseason pressure")
+            impact = (30 if crosses_line else 0) + (16 if bye_race else 0) + (10 if near_bubble else 0)
+            impact += max(0, 14 - 2 * (abs(a_rank - (spots + .5)) + abs(b_rank - (spots + .5))))
+            sides = []
+            for team in (a, b):
+                sides.append({**team, "gamesBack": round(max(0, field_line - team["standingPoints"]) / 2, 1)})
+            games.append({"a": sides[0], "b": sides[1], "tag": tag, "impact": impact})
+
+        games.sort(key=lambda game: (-game["impact"], game["a"]["rank"] + game["b"]["rank"]))
+        if not games:
+            return None
+        return {"week": live["week"], "spots": spots, "weeksLeft": picture["weeksLeft"], "games": games[:3]}
+
     def lobby(self, cats, bench, active_streaks, h2h) -> dict:
         L = self.latest
         week_rows = [r for r in self.games("all") if r["season"] == L["season"] and r["week"] == L["week"]]
@@ -1552,6 +1591,7 @@ class Museum:
         lobby = self.lobby({"records": records, "shame": shame}, bench, active, h2h)
         lobby["live"] = self.live_board(live)
         lobby["playoffBracket"] = self.playoff_bracket(lobby["standings"], live)
+        lobby["playoffRace"] = self.playoff_race(lobby["standings"], lobby["live"])
         lobby["previews"] = matchup_previews(self, live if lobby["live"] else None)
         latest_season = self.seasons.get(self.latest["season"], {})
         meta = {

@@ -15,6 +15,7 @@ const t = lobby.totals;
 const reigning = champions.banners[0];
 const playoffBracket = lobby.playoffBracket;
 const playoffPicture = playoffBracket?.picture;
+const playoffRace = lobby.playoffRace;
 const gamesBack = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)} GB`;
 import SegmentLabel from '../components/SegmentLabel.astro';
 ---
@@ -112,6 +113,29 @@ import SegmentLabel from '../components/SegmentLabel.astro';
         </aside>
       )}
       {playoffBracket.hasResults && <p class="more"><a href={url(`archives/${playoffBracket.season}#bracket`)}>View the season archive →</a></p>}
+    </section>
+  )}
+
+  {playoffRace && (
+    <section class="panel playoff-race" id="playoff-race">
+      <div class="panel-head">
+        <h2>🔥 Playoff-race matchups <span class="muted">· Week {playoffRace.week}</span></h2>
+        <ShareButton href={url('#playoff-race')} text={`Week ${playoffRace.week} playoff-race matchups`} />
+      </div>
+      <p class="muted race-note">The games with the most at stake around the {playoffRace.spots}-team field · {playoffRace.weeksLeft} week{playoffRace.weeksLeft === 1 ? '' : 's'} left.</p>
+      <ul class="race-games">
+        {playoffRace.games.map((game: any) => (
+          <li class="race-game" data-pair={[game.a.manager, game.b.manager].sort().join('--')}>
+            <span class="kicker">{game.tag}</span>
+            <div class="race-pair">
+              <span><span class="bracket-seed">#{game.a.rank}</span><Chip id={game.a.manager} small /><em>{game.a.record}</em></span>
+              <span class="mu-vs">vs</span>
+              <span><em>{game.b.record}</em><Chip id={game.b.manager} small /><span class="bracket-seed">#{game.b.rank}</span></span>
+            </div>
+            <p class="muted">{game.a.gamesBack === 0 ? 'At the line' : gamesBack(game.a.gamesBack)} · {game.b.gamesBack === 0 ? 'At the line' : gamesBack(game.b.gamesBack)}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   )}
 

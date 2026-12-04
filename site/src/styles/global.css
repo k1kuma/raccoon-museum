@@ -202,6 +202,17 @@ td.win, .win .num, .r-side.win { font-weight: 700; color: var(--green); }
 .playoff-chasers ul { display: flex; gap: .35rem .65rem; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
 .playoff-chasers li { align-items: center; border: 1px solid var(--line); border-radius: 999px; display: inline-flex; gap: .25rem; padding: .22rem .45rem; font-size: .82rem; }
 .playoff-caveat { font-size: .75rem; margin: .65rem 0 0; }
+.playoff-race { scroll-margin-top: 7rem; }
+.race-note { margin: .1rem 0 .8rem; font-size: .86rem; }
+.race-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .65rem; list-style: none; margin: 0; padding: 0; }
+.race-game { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); padding: .6rem .7rem; }
+.race-game > .kicker { display: block; margin-bottom: .45rem; }
+.race-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .35rem; }
+.race-pair > span { display: inline-flex; align-items: center; gap: .25rem; min-width: 0; }
+.race-pair > span:first-child { justify-content: flex-start; }
+.race-pair > span:last-child { justify-content: flex-end; }
+.race-pair em { color: var(--muted); font-size: .74rem; font-style: normal; white-space: nowrap; }
+.race-game p { margin: .45rem 0 0; font-size: .76rem; }
 .draft-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table.draft { min-width: 900px; font-size: .75rem; table-layout: fixed; }
 table.draft th, table.draft td { border: 1px solid var(--line); padding: .3rem; }
