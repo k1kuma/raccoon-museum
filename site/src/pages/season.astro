@@ -18,7 +18,7 @@ const caption = done
   ? `The ${S.season} season is over. These were the final odds and rankings.`
   : `After Week ${asOf}, ${mgr(leader?.manager).name} has the best playoff odds (${pct(leader?.playoff ?? 0)}). ` +
     `${odds.remainingWeeks} regular-season week${odds.remainingWeeks === 1 ? '' : 's'} left before the playoffs start in Week ${S.playoffStart}.`;
-const teams = odds.rows.map((r: any) => ({ id: r.manager, name: mgr(r.manager).name, color: mgr(r.manager).color }));
+const teams = odds.rows.map((r: any) => ({ id: r.manager, name: mgr(r.manager).name, color: mgr(r.manager).color, rank: r.seedNow }));
 const arrow = (m: number) => (m > 0 ? `▲${m}` : m < 0 ? `▼${-m}` : '–');
 const maxPower = Math.max(...power.rows.map((r: any) => r.score), 1);
 ---

@@ -12,7 +12,7 @@ import Tip from './Tip';
 
 type Metric = 'playoff' | 'bye' | 'title' | 'last';
 export interface OddsWeek { week: number; teams: Record<string, Record<Metric, number>> }
-export interface Team { id: string; name: string; color: string }
+export interface Team { id: string; name: string; color: string; rank?: number }
 interface Props { history: OddsWeek[]; teams: Team[]; label: string }
 
 const METRICS: [Metric, string][] = [['playoff', 'Playoffs'], ['bye', 'Bye'], ['title', 'Title'], ['last', 'Last place']];
@@ -53,7 +53,7 @@ export default function OddsViz(props: Props) {
             <button type="button" className={focus === t.id ? 'is-focus' : undefined} aria-pressed={focus === t.id}
               style={{ backgroundColor: `${t.color}1f`, borderColor: `${t.color}88` }}
               onClick={() => setFocus(focus === t.id ? null : t.id)}>
-              <i style={{ background: t.color }} />{t.name}
+              <i style={{ background: t.color }} />{t.rank && <span className="viz-rank">#{t.rank}</span>}{t.name}
             </button>
           </li>
         ))}
@@ -94,7 +94,7 @@ function Chart({ history, teams, label, metric, focus, width, height }: Props & 
   const metricName = METRICS.find(([k]) => k === metric)![1];
   const ranked = sel ? [...teams].sort((a, b) => (sel.teams[b.id]?.[metric] ?? 0) - (sel.teams[a.id]?.[metric] ?? 0)) : [];
   const hopefuls = ranked.filter((t) => (sel?.teams[t.id]?.[metric] ?? 0) > 0);
-  const say = sel ? `Week ${sel.week} ${metricName} odds: ${hopefuls.map((t) => `${t.name} ${pct(sel.teams[t.id]?.[metric] ?? 0)}`).join(', ') || 'none'}` : '';
+  const say = sel ? `Week ${sel.week} ${metricName} odds: ${hopefuls.map((t) => `${t.rank ? `#${t.rank} ` : ''}${t.name} ${pct(sel.teams[t.id]?.[metric] ?? 0)}`).join(', ') || 'none'}` : '';
 
   return (
     <div ref={box} className="viz-box">
@@ -131,7 +131,7 @@ function Chart({ history, teams, label, metric, focus, width, height }: Props & 
           <dl>
             {hopefuls.map((t) => (
               <Fragment key={t.id}>
-                <dt className={t.id === focus ? 'is-focus' : ''}><i className="viz-dot" style={{ background: t.color }} />{t.name}</dt>
+                <dt className={t.id === focus ? 'is-focus' : ''}><i className="viz-dot" style={{ background: t.color }} />{t.rank && <span className="viz-tt-rank">#{t.rank}</span>}{t.name}</dt>
                 <dd>{pct(sel.teams[t.id]?.[metric] ?? 0)}</dd>
               </Fragment>
             ))}

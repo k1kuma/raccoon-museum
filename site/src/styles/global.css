@@ -555,6 +555,8 @@ html.js .has-opt:not(.show-opt) .opt-col { display: none; }
 .viz-legend button { display: inline-flex; align-items: center; gap: 0; min-height: 2.35rem; padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 999px; font: 600 .82rem/1 var(--sans); color: var(--ink); cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
 .viz-legend button:hover { transform: translateY(-1px); }
 .viz-legend button.is-focus { border-color: var(--ink) !important; box-shadow: inset 0 0 0 1px var(--ink), 0 2px 6px rgb(0 0 0 / .12); font-weight: 700; }
+.viz-rank { color: var(--ink); font: 700 .72rem/1 var(--head); margin: 0 .25rem 0 .18rem; }
+.viz-tt-rank { color: #fff; font: 700 .75rem/1 var(--head); margin: 0 .25rem 0 .18rem; }
 .viz-dot { width: .7rem; height: .7rem; border-radius: 50%; display: inline-block; flex: none; }
 
 /* ---------- Draft grades ---------- */
