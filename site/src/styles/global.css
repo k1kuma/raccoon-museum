@@ -441,7 +441,7 @@ table.draft tbody th { background: var(--paper) !important; }
 .ss-game a { display: block; padding: .35rem .7rem; color: var(--ink); min-width: 9.5rem; }
 .ss-game a:hover { background: #f7f8f9; text-decoration: none; }
 .ss-row { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: .4rem; font-size: .8rem; line-height: 1.6; color: var(--muted); }
-.ss-rank { min-width: 1.35rem; text-align: right; }
+.ss-rank { text-align: right; }
 .ss-row .avatar { width: 1.1rem; height: 1.1rem; font-size: .5rem; box-shadow: none; }
 .ss-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 6.5rem; }
 .ss-pts { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
