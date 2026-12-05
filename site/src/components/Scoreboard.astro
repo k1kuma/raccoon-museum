@@ -3,6 +3,7 @@ import { archives, fmt, lobby, meta, name, url } from '../lib/data';
 import Avatar from './Avatar.astro';
 
 const live = lobby.live;
+const standingsRank = new Map((lobby.standings ?? []).map((team: any) => [team.manager, team.rank]));
 let status = '';
 let href = '';
 let games: { a: string; b: string; ap: number | null; bp: number | null; label?: string | null; spread?: number | null; total?: number | null }[] = [];
@@ -23,6 +24,7 @@ if (live?.games?.length) {
   }
 }
 const lead = (x: number | null, y: number | null) => x != null && y != null && x > y;
+const rank = (id: string) => standingsRank.get(id);
 const oddsLine = (g: typeof games[number]) => {
   if (g.spread == null) return null;
   if (g.spread === 0) return 'PK';
@@ -42,6 +44,7 @@ const oddsLine = (g: typeof games[number]) => {
             <a href={url(href)}>
               {[[g.a, g.ap, g.bp], [g.b, g.bp, g.ap]].map(([id, p, o]) => (
                 <span class:list={['ss-row', { 'ss-lead': lead(p as number, o as number) }]}>
+                  {rank(id as string) && <span class="ss-rank" title="Yahoo standings rank">#{rank(id as string)}</span>}
                   <Avatar id={id as string} />
                   <span class="ss-name">{name(id as string)}</span>
                   <span class="ss-pts">{fmt(p as number, 1)}</span>

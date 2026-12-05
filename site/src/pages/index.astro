@@ -17,6 +17,7 @@ const playoffBracket = lobby.playoffBracket;
 const playoffPicture = playoffBracket?.picture;
 const playoffRace = lobby.playoffRace;
 const gamesBack = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)} GB`;
+const standingsRank = new Map((lobby.standings ?? []).map((team: any) => [team.manager, team.rank]));
 import SegmentLabel from '../components/SegmentLabel.astro';
 ---
 <Base title={meta.leagueName} description={`Headlines, records and lore from ${meta.leagueName}, updated through ${latestLabel}.`} wing="lobby">
@@ -60,7 +61,10 @@ import SegmentLabel from '../components/SegmentLabel.astro';
               const t = g[side];
               return (
                 <div class:list={['live-side', { leading: g.leader === side }]} data-manager={t.manager}>
-                  <span class="live-who"><Chip id={t.manager} small /><span class="team-name">{t.team}</span></span>
+                  <span class="live-who">
+                    {standingsRank.get(t.manager) && <span class="live-rank" title="Yahoo standings rank">#{standingsRank.get(t.manager)}</span>}
+                    <Chip id={t.manager} small /><span class="team-name">{t.team}</span>
+                  </span>
                   <span class="live-pts num">{fmt(t.points)}</span>
                 </div>
               );
