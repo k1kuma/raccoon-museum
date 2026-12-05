@@ -25,6 +25,7 @@ if (live?.games?.length) {
 }
 const lead = (x: number | null, y: number | null) => x != null && y != null && x > y;
 const rank = (id: string) => standingsRank.get(id);
+const yahooMatchupUrl = `${meta.leagueUrl}?matchup_week=${week}&module=matchups&lhst=matchups`;
 const oddsLine = (g: typeof games[number]) => {
   if (g.spread == null) return null;
   if (g.spread === 0) return 'PK';
@@ -41,7 +42,7 @@ const oddsLine = (g: typeof games[number]) => {
       <ul class="ss-games">
         {games.map((g) => (
           <li class="ss-game" data-pair={[g.a, g.b].sort().join('--')}>
-            <a href={url(href)}>
+            <a href={yahooMatchupUrl} aria-label={`Open ${name(g.a)} vs ${name(g.b)} in Yahoo Fantasy`} rel="noopener">
               {[[g.a, g.ap, g.bp], [g.b, g.bp, g.ap]].map(([id, p, o]) => (
                 <span class:list={['ss-row', { 'ss-lead': lead(p as number, o as number) }]}>
                   {rank(id as string) && <span class="ss-rank" title="Yahoo standings rank">#{rank(id as string)}</span>}

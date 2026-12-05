@@ -18,6 +18,7 @@ const playoffPicture = playoffBracket?.picture;
 const playoffRace = lobby.playoffRace;
 const gamesBack = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)} GB`;
 const standingsRank = new Map((lobby.standings ?? []).map((team: any) => [team.manager, team.rank]));
+const yahooMatchupUrl = (week: number) => `${meta.leagueUrl}?matchup_week=${week}&module=matchups&lhst=matchups`;
 import SegmentLabel from '../components/SegmentLabel.astro';
 ---
 <Base title={meta.leagueName} description={`Headlines, records and lore from ${meta.leagueName}, updated through ${latestLabel}.`} wing="lobby">
@@ -74,6 +75,7 @@ import SegmentLabel from '../components/SegmentLabel.astro';
                 Museum line · {g.spread === 0 ? 'Pick’em' : `${(g.spread > 0 ? g.a : g.b).team} −${Math.abs(g.spread)}`}
               </p>
             )}
+            <a class="live-yahoo" href={yahooMatchupUrl(live.week)} rel="noopener" aria-label={`Open ${g.a.team} versus ${g.b.team} in Yahoo Fantasy`}>Open in Yahoo Fantasy ↗</a>
           </li>
         ))}
       </ul>
