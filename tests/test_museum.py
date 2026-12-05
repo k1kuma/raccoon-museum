@@ -244,6 +244,7 @@ def test_live_week_shows_in_lobby_but_never_touches_records(tmp_path):
     board = read("live", "lobby.json")["live"]
     assert board["week"] == 10 and not board["final"] and len(board["games"]) == len(pairs)
     assert board["games"][0]["leader"] == "a" and read("live", "meta.json")["liveUpdatedAt"]
+    assert board["games"][0]["a"]["teamId"] is not None
     assert read("live", "lobby.json")["previews"][-1]["week"] == 10
     assert read("live", "lobby.json")["playoffRace"] is None  # outside the late-season race window
     for f in ("records.json", "shame.json", "managers.json"):

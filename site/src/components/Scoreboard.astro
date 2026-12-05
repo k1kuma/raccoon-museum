@@ -6,13 +6,13 @@ const live = lobby.live;
 const standingsRank = new Map((lobby.standings ?? []).map((team: any) => [team.manager, team.rank]));
 let status = '';
 let href = '';
-let games: { a: string; b: string; ap: number | null; bp: number | null; label?: string | null; spread?: number | null; total?: number | null }[] = [];
+let games: { a: string; b: string; aTeamId?: number | null; bTeamId?: number | null; ap: number | null; bp: number | null; label?: string | null; spread?: number | null; total?: number | null }[] = [];
 let week = 0;
 if (live?.games?.length) {
   week = live.week;
   status = live.final ? 'Final' : live.started ? 'Live' : 'Upcoming';
   href = '#live';
-  games = live.games.map((g: any) => ({ a: g.a.manager, b: g.b.manager, ap: g.a.points, bp: g.b.points, label: g.label, spread: g.spread, total: g.total }));
+  games = live.games.map((g: any) => ({ a: g.a.manager, b: g.b.manager, aTeamId: g.a.teamId, bTeamId: g.b.teamId, ap: g.a.points, bp: g.b.points, label: g.label, spread: g.spread, total: g.total }));
 } else {
   const season = archives.find((s: any) => s.season === meta.latest.season);
   const wk = season?.weeks.find((w: any) => w.week === meta.latest.week);
@@ -25,7 +25,9 @@ if (live?.games?.length) {
 }
 const lead = (x: number | null, y: number | null) => x != null && y != null && x > y;
 const rank = (id: string) => standingsRank.get(id);
-const yahooMatchupUrl = `${meta.leagueUrl}?matchup_week=${week}&module=matchups&lhst=matchups`;
+const yahooMatchupUrl = (g: typeof games[number]) => g.aTeamId && g.bTeamId
+  ? `${meta.leagueUrl}/matchup?week=${week}&mid1=${g.aTeamId}&mid2=${g.bTeamId}`
+  : `${meta.leagueUrl}?matchup_week=${week}&module=matchups&lhst=matchups`;
 const oddsLine = (g: typeof games[number]) => {
   if (g.spread == null) return null;
   if (g.spread === 0) return 'PK';
@@ -42,7 +44,7 @@ const oddsLine = (g: typeof games[number]) => {
       <ul class="ss-games">
         {games.map((g) => (
           <li class="ss-game" data-pair={[g.a, g.b].sort().join('--')}>
-            <a href={yahooMatchupUrl} aria-label={`Open ${name(g.a)} vs ${name(g.b)} in Yahoo Fantasy`} rel="noopener">
+            <a href={yahooMatchupUrl(g)} aria-label={`Open ${name(g.a)} vs ${name(g.b)} in Yahoo Fantasy`} rel="noopener">
               {[[g.a, g.ap, g.bp], [g.b, g.bp, g.ap]].map(([id, p, o]) => (
                 <span class:list={['ss-row', { 'ss-lead': lead(p as number, o as number) }]}>
                   {rank(id as string) && <span class="ss-rank" title="Yahoo standings rank">#{rank(id as string)}</span>}

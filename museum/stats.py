@@ -1534,6 +1534,7 @@ class Museum:
         games = []
         for g in live.get("games", []):
             sides = [{"manager": self.mgr(t["teamKey"]), "team": self.teams.get(t["teamKey"], {}).get("name", ""),
+                      "teamId": self.teams.get(t["teamKey"], {}).get("team_id"),
                       "points": t["points"], "projected": t["projected"]} for t in g["teams"]]
             if len(sides) != 2:
                 continue
