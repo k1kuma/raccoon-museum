@@ -243,15 +243,14 @@ summary { cursor: pointer; font-weight: 600; }
 /* Live scoreboard (Lobby) */
 .live-note { margin: .25rem 0 .75rem; font-size: .85rem; }
 .live-games { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-.live-game { border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .65rem; }
+.live-game { border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); display: block; padding: .5rem .65rem; text-decoration: none; }
+.live-game:hover { border-color: var(--accent); color: var(--ink); text-decoration: none; }
 .live-game .kicker { display: block; margin-bottom: .2rem; }
 .live-side { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 .5rem; padding: .15rem 0; }
 .live-who { align-items: center; display: inline-flex; gap: .35rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-rank, .ss-rank { color: var(--accent); flex: none; font: 700 .72rem/1 var(--head); letter-spacing: .02em; }
 .live-pts { font-weight: 700; font-variant-numeric: tabular-nums; }
-.live-line { margin: .35rem 0 0; font-size: .78rem; }
-.live-yahoo { display: inline-block; margin-top: .45rem; color: #0b57b0; font: 700 .68rem/1 var(--head); letter-spacing: .03em; text-transform: uppercase; }
-.live-yahoo:hover { color: var(--accent); }
+.live-line { display: block; margin: .35rem 0 0; font-size: .78rem; }
 .live-side.leading .live-pts { color: var(--green); }
 .avatar-img { object-fit: cover; background: #fff; padding: 0; }
 

@@ -56,26 +56,27 @@ import SegmentLabel from '../components/SegmentLabel.astro';
       )}
       <ul class="live-games">
         {live.games.map((g: any) => (
-          <li data-manager={g.a.manager} class="live-game">
-            {g.label && <span class="kicker">{g.label}</span>}
-            {['a', 'b'].map((side) => {
-              const t = g[side];
-              return (
-                <div class:list={['live-side', { leading: g.leader === side }]} data-manager={t.manager}>
-                  <span class="live-who">
-                    {standingsRank.get(t.manager) && <span class="live-rank" title="Yahoo standings rank">#{standingsRank.get(t.manager)}</span>}
-                    <Chip id={t.manager} small /><span class="team-name">{t.team}</span>
+          <li data-manager={g.a.manager}>
+            <a class="live-game" href={yahooMatchupUrl(live.week)} rel="noopener" aria-label={`Open ${g.a.team} versus ${g.b.team} in Yahoo Fantasy`}>
+              {g.label && <span class="kicker">{g.label}</span>}
+              {['a', 'b'].map((side) => {
+                const t = g[side];
+                return (
+                  <span class:list={['live-side', { leading: g.leader === side }]} data-manager={t.manager}>
+                    <span class="live-who">
+                      {standingsRank.get(t.manager) && <span class="live-rank" title="Yahoo standings rank">#{standingsRank.get(t.manager)}</span>}
+                      <Chip id={t.manager} small link={false} /><span class="team-name">{t.team}</span>
+                    </span>
+                    <span class="live-pts num">{fmt(t.points)}</span>
                   </span>
-                  <span class="live-pts num">{fmt(t.points)}</span>
-                </div>
-              );
-            })}
-            {g.spread != null && (
-              <p class="live-line muted">
-                Museum line · {g.spread === 0 ? 'Pick’em' : `${(g.spread > 0 ? g.a : g.b).team} −${Math.abs(g.spread)}`}
-              </p>
-            )}
-            <a class="live-yahoo" href={yahooMatchupUrl(live.week)} rel="noopener" aria-label={`Open ${g.a.team} versus ${g.b.team} in Yahoo Fantasy`}>Open in Yahoo Fantasy ↗</a>
+                );
+              })}
+              {g.spread != null && (
+                <span class="live-line muted">
+                  Museum line · {g.spread === 0 ? 'Pick’em' : `${(g.spread > 0 ? g.a : g.b).team} −${Math.abs(g.spread)}`}
+                </span>
+              )}
+            </a>
           </li>
         ))}
       </ul>
