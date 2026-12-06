@@ -26,6 +26,8 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 export default function OddsViz(props: Props) {
   const [metric, setMetric] = useState<Metric>('playoff');
   const [focus, setFocus] = useState<string | null>(null);
+  const [hoverFocus, setHoverFocus] = useState<string | null>(null);
+  const activeFocus = focus ?? hoverFocus;
   const chartTeams = useMemo(() => {
     const colors = new Map([...props.teams]
       .sort((a, b) => a.id.localeCompare(b.id))
@@ -44,14 +46,19 @@ export default function OddsViz(props: Props) {
       </div>
       <div className="viz-odds-plot">
         <ParentSize initialSize={{ width: 600, height: 300 }} debounceTime={40}>
-          {({ width, height }) => <Chart {...props} teams={chartTeams} metric={metric} focus={focus} width={width || 600} height={height || 300} />}
+          {({ width, height }) => <Chart {...props} teams={chartTeams} metric={metric} focus={activeFocus}
+            onSelectTeam={(id) => setFocus(focus === id ? null : id)} width={width || 600} height={height || 300} />}
         </ParentSize>
       </div>
       <ul className="viz-legend" aria-label="Highlight a team">
         {chartTeams.map((t) => (
           <li key={t.id}>
-            <button type="button" className={focus === t.id ? 'is-focus' : undefined} aria-pressed={focus === t.id}
+            <button type="button" className={focus === t.id ? 'is-focus' : hoverFocus === t.id ? 'is-hover' : undefined} aria-pressed={focus === t.id}
               style={{ backgroundColor: `${t.color}1f`, borderColor: `${t.color}88` }}
+              onPointerEnter={() => !focus && setHoverFocus(t.id)}
+              onPointerLeave={() => !focus && setHoverFocus(null)}
+              onFocus={() => !focus && setHoverFocus(t.id)}
+              onBlur={() => !focus && setHoverFocus(null)}
               onClick={() => setFocus(focus === t.id ? null : t.id)}>
               <i style={{ background: t.color }} />{t.rank && <span className="viz-rank">#{t.rank}</span>}{t.name}
             </button>
@@ -62,7 +69,7 @@ export default function OddsViz(props: Props) {
   );
 }
 
-function Chart({ history, teams, label, metric, focus, width, height }: Props & { metric: Metric; focus: string | null; width: number; height: number }) {
+function Chart({ history, teams, label, metric, focus, onSelectTeam, width, height }: Props & { metric: Metric; focus: string | null; onSelectTeam: (id: string) => void; width: number; height: number }) {
   const box = useRef<HTMLDivElement>(null);
   const { tooltipOpen, tooltipData, tooltipLeft, showTooltip, hideTooltip } = useTooltip<number>();
   useDismiss(box, tooltipOpen, hideTooltip);
@@ -75,7 +82,7 @@ function Chart({ history, teams, label, metric, focus, width, height }: Props & 
     const j = Math.max(0, Math.min(history.length - 1, i));
     showTooltip({ tooltipData: j, tooltipLeft: M.left + x(history[j].week), tooltipTop: M.top });
   };
-  const fromEvent = (e: React.PointerEvent<SVGRectElement>) => {
+  const fromEvent = (e: React.PointerEvent<SVGElement>) => {
     const p = localPoint(e);
     if (!p) return;
     const wk = x.invert(p.x - M.left);
@@ -101,15 +108,24 @@ function Chart({ history, teams, label, metric, focus, width, height }: Props & 
       <svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} role="group" tabIndex={0}
         aria-label={`${label}: ${metricName} odds by week. Use left and right arrow keys to step through weeks.`}
         onKeyDown={onKey} onBlur={hideTooltip}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && hideTooltip()}
         onFocus={(e) => (e.currentTarget as Element).matches(':focus-visible') && !tooltipOpen && pick(history.length - 1)}>
         <Group left={M.left} top={M.top}>
           <GridRows scale={y} width={iw} tickValues={[0, 0.25, 0.5, 0.75, 1]} stroke="#e6e7ea" />
+          <rect x={-M.left} y={-M.top} width={width} height={height} fill="transparent" style={{ touchAction: 'pan-y', cursor: 'crosshair' }}
+            onPointerMove={(e) => e.pointerType !== 'touch' && fromEvent(e)} onPointerDown={fromEvent} />
           {ordered.map((t) => {
             const dim = focus && focus !== t.id;
             return (
-              <LinePath key={t.id} data={history} x={(h) => x(h.week)} y={(h) => y(h.teams[t.id]?.[metric] ?? 0)}
-                stroke={t.color} strokeWidth={focus === t.id ? 3.5 : dim ? 1.75 : 2} strokeOpacity={dim ? 0.3 : 0.95}
-                strokeLinejoin="round" />
+              <Fragment key={t.id}>
+                <LinePath data={history} x={(h) => x(h.week)} y={(h) => y(h.teams[t.id]?.[metric] ?? 0)}
+                  stroke={t.color} strokeWidth={focus === t.id ? 3.5 : dim ? 1.75 : 2} strokeOpacity={dim ? 0.3 : 0.95}
+                  strokeLinejoin="round" />
+                <LinePath data={history} x={(h) => x(h.week)} y={(h) => y(h.teams[t.id]?.[metric] ?? 0)}
+                  fill="none" stroke="transparent" strokeWidth={14} style={{ cursor: 'pointer' }}
+                  onPointerMove={(e) => e.pointerType !== 'touch' && fromEvent(e)} onPointerDown={fromEvent}
+                  onClick={() => onSelectTeam(t.id)} />
+              </Fragment>
             );
           })}
           {sel && <Line from={{ x: x(sel.week), y: 0 }} to={{ x: x(sel.week), y: ih }} stroke="#1d1e1f" strokeWidth={1}
@@ -120,9 +136,6 @@ function Chart({ history, teams, label, metric, focus, width, height }: Props & 
             tickFormat={(v) => `${v}`} stroke="#9aa0a6" tickStroke="#9aa0a6" label="After week" labelOffset={12}
             labelProps={{ fill: '#5c6066', fontSize: 11, textAnchor: 'middle' }}
             tickLabelProps={{ fill: '#5c6066', fontSize: 11, textAnchor: 'middle' }} />
-          <rect x={-M.left} y={-M.top} width={width} height={height} fill="transparent" style={{ touchAction: 'pan-y', cursor: 'crosshair' }}
-            onPointerMove={(e) => e.pointerType !== 'touch' && fromEvent(e)} onPointerDown={fromEvent}
-            onPointerLeave={(e) => e.pointerType === 'mouse' && hideTooltip()} />
         </Group>
       </svg>
       {sel && tooltipLeft != null && (
