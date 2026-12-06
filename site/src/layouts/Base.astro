@@ -177,17 +177,19 @@ const sortedManagers = [...meta.managers].sort((a, b) => a.name.localeCompare(b.
         if (!btn) return;
         ev.preventDefault();
         const link = new URL(btn.dataset.share || '', location.href).href;
-        const text = btn.dataset.text || document.title;
+        const title = btn.dataset.title || document.title;
+        const detail = btn.dataset.text?.trim();
+        const text = detail && detail !== title ? `🏈 ${title}\n\n${detail}` : `🏈 ${title}`;
         if (navigator.share) {
-          try { await navigator.share({ title: document.title, text, url: link }); return; } catch (e) {
+          try { await navigator.share({ title, text, url: link }); return; } catch (e) {
             if ((e as DOMException).name === 'AbortError') return;
           }
         }
         try {
-          await navigator.clipboard.writeText(link);
-          showToast('Link copied!');
+          await navigator.clipboard.writeText(`${text}\n\n${link}`);
+          showToast('Share message copied!');
         } catch {
-          window.prompt('Copy this link:', link);
+          window.prompt('Copy this share message:', `${text}\n\n${link}`);
         }
       });
 
