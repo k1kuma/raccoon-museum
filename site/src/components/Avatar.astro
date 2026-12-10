@@ -4,9 +4,21 @@ interface Props { id: string | null | undefined; season?: number | string; size?
 const { id, season, size } = Astro.props;
 const m = mgr(id);
 const logo = logoFor(id, season);
+const thumbnail = logo?.replace(/\.[^.]+$/, '-64.webp');
+const displaySize = size === 'xl' ? '72px' : size === 'lg' ? '48px' : '36px';
 ---
 {logo ? (
-  <img class:list={['avatar', 'avatar-img', size && `avatar-${size}`]} src={url(logo)} alt="" loading="lazy" decoding="async" width="96" height="96" />
+  <img
+    class:list={['avatar', 'avatar-img', size && `avatar-${size}`]}
+    src={url(logo)}
+    srcset={`${url(thumbnail!)} 64w, ${url(logo)} 256w`}
+    sizes={displaySize}
+    alt=""
+    loading="lazy"
+    decoding="async"
+    width="96"
+    height="96"
+  />
 ) : (
   <span class:list={['avatar', size && `avatar-${size}`]} style={`--c:${m.color}`} aria-hidden="true">{m.initials}</span>
 )}
