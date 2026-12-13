@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from itertools import combinations
 from pathlib import Path
 
@@ -16,6 +16,7 @@ from . import draft as draft_mod
 from . import season as season_mod
 from .managers import Resolver, load_config
 from .preview import matchup_previews, point_spread, point_total
+from .scrape import week_start
 
 TOP_N = 25
 # Record Book segments, and the game types each one includes. Consolation games only appear in the Toilet Bowl.
@@ -1287,6 +1288,22 @@ class Museum:
             "chasers": [team for team in teams if team["rank"] > spots and team["status"] == "alive"],
         }
 
+    def predictor_window(self) -> dict | None:
+        """Dates for the client-only bracket predictor's limited seasonal run.
+
+        The start and end come from Yahoo league settings, not a hand-maintained
+        calendar. The close date is exclusive and lands three full weeks after
+        championship week ends.
+        """
+        season = self.latest["season"]
+        settings = self.seasons.get(season, {})
+        start, end = settings.get("playoff_start_week"), settings.get("end_week")
+        if not start or not end:
+            return None
+        opens = date.fromisoformat(week_start(season, start))
+        closes = date.fromisoformat(week_start(season, end + 4))
+        return {"season": season, "opensOn": opens.isoformat(), "closesOn": closes.isoformat()}
+
     def playoff_bracket(self, standings: list[dict], live: dict | None = None) -> dict | None:
         """Build the current winners' bracket for the Lobby.
 
@@ -1592,6 +1609,7 @@ class Museum:
         lobby = self.lobby({"records": records, "shame": shame}, bench, active, h2h)
         lobby["live"] = self.live_board(live)
         lobby["playoffBracket"] = self.playoff_bracket(lobby["standings"], live)
+        lobby["predictorWindow"] = self.predictor_window()
         lobby["playoffRace"] = self.playoff_race(lobby["standings"], lobby["live"])
         lobby["previews"] = matchup_previews(self, live if lobby["live"] else None)
         latest_season = self.seasons.get(self.latest["season"], {})

@@ -202,6 +202,27 @@ td.win, .win .num, .r-side.win { font-weight: 700; color: var(--green); }
 .playoff-chasers ul { display: flex; gap: .35rem .65rem; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
 .playoff-chasers li { align-items: center; border: 1px solid var(--line); border-radius: 999px; display: inline-flex; gap: .25rem; padding: .22rem .45rem; font-size: .82rem; }
 .playoff-caveat { font-size: .75rem; margin: .65rem 0 0; }
+.bracket-predictor { margin-top: .15rem; }
+.predictor-intro { align-items: center; display: flex; flex-wrap: wrap; gap: .6rem 1rem; justify-content: space-between; margin: 0 0 .85rem; }
+.predictor-intro p { color: var(--muted); font-size: .86rem; margin: 0; }
+.predictor-reset { background: #fff; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); cursor: pointer; font: 700 .75rem/1 var(--head); min-height: 36px; padding: .45rem .65rem; text-transform: uppercase; }
+.predictor-reset:hover { border-color: var(--accent); color: var(--accent); }
+.predictor-rounds { display: grid; gap: .8rem; }
+.predictor-round { min-width: 0; }
+.predictor-round h3 { font-size: .95rem; margin: 0 0 .45rem; }
+.predictor-round h3 span { color: var(--muted); font: 400 .78rem/1 var(--sans); text-transform: none; }
+.predictor-game { border: 1px solid var(--line); border-radius: 3px; margin-bottom: .55rem; overflow: hidden; position: relative; }
+.predictor-game button { align-items: center; background: #fff; border: 0; color: var(--ink); cursor: pointer; display: flex; font: 600 .88rem/1.2 var(--sans); gap: .45rem; min-height: 42px; padding: .45rem .55rem; text-align: left; width: 100%; }
+.predictor-game button + button { border-top: 1px solid var(--line); }
+.predictor-game button:hover:not(:disabled) { background: #f4f7fb; }
+.predictor-game button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.predictor-game button.is-picked { background: #e8f4eb; box-shadow: inset 4px 0 0 var(--green); font-weight: 700; }
+.predictor-game button:disabled { cursor: default; }
+.predictor-game button i { border-radius: 50%; display: block; flex: none; height: .7rem; width: .7rem; }
+.predictor-game button em { color: var(--muted); font-size: .75rem; font-style: normal; margin-left: auto; }
+.predictor-game small { background: #f7f8f9; border-top: 1px solid var(--line); color: var(--muted); display: block; font-size: .7rem; padding: .25rem .55rem; text-transform: uppercase; }
+.predictor-tbd { background: #fafafa; color: var(--muted); display: block; font-size: .82rem; font-style: italic; padding: .65rem .55rem; }
+@media (min-width: 760px) { .predictor-rounds { grid-auto-columns: 1fr; grid-auto-flow: column; } }
 .playoff-race { scroll-margin-top: 7rem; }
 .race-note { margin: .1rem 0 .8rem; font-size: .86rem; }
 .race-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .65rem; list-style: none; margin: 0; padding: 0; }

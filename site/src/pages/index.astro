@@ -4,6 +4,7 @@ import Matchup from '../components/Matchup.astro';
 import Chip from '../components/Chip.astro';
 import ShareButton from '../components/ShareButton.astro';
 import PlayoffBracket from '../components/PlayoffBracket.astro';
+import BracketPredictor from '../viz/BracketPredictor';
 import { meta, lobby, url, fmt, name, latestLabel, champions, etTime } from '../lib/data';
 const live = lobby.live;
 // A live scoreboard establishes the Lobby's current week. Never let an older Game of the Week
@@ -16,6 +17,11 @@ const reigning = champions.banners[0];
 const playoffBracket = lobby.playoffBracket;
 const playoffPicture = playoffBracket?.picture;
 const playoffRace = lobby.playoffRace;
+const predictorWindow = lobby.predictorWindow;
+const etParts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+const etPart = (type: string) => etParts.find((part) => part.type === type)?.value || '';
+const etToday = `${etPart('year')}-${etPart('month')}-${etPart('day')}`;
+const predictorActive = predictorWindow && etToday >= predictorWindow.opensOn && etToday < predictorWindow.closesOn;
 const gamesBack = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)} GB`;
 const standingsRank = new Map((lobby.standings ?? []).map((team: any) => [team.manager, team.rank]));
 const yahooMatchupUrl = (week: number, aTeamId?: number | null, bTeamId?: number | null) => aTeamId && bTeamId
@@ -122,6 +128,14 @@ import SegmentLabel from '../components/SegmentLabel.astro';
         </aside>
       )}
       {playoffBracket.hasResults && <p class="more"><a href={url(`archives/${playoffBracket.season}#bracket`)}>View the season archive →</a></p>}
+    </section>
+  )}
+
+  {predictorActive && playoffBracket && (
+    <section class="panel" id="bracket-predictor">
+      <div class="panel-head"><h2>🔮 Bracket predictor</h2></div>
+      <BracketPredictor client:load season={playoffBracket.season} rounds={playoffBracket.rounds}
+        managers={meta.managers} opensOn={predictorWindow.opensOn} closesOn={predictorWindow.closesOn} />
     </section>
   )}
 

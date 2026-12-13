@@ -120,6 +120,8 @@ def test_sample_to_stats_end_to_end(tmp_path):
         assert a < b and a in ids and b in ids
     champions = json.loads((out / "champions.json").read_text())
     assert len(champions["banners"]) == 12  # 2014-2025 finished
+    lobby = json.loads((out / "lobby.json").read_text())
+    assert lobby["predictorWindow"] == {"season": 2026, "opensOn": "2026-12-15", "closesOn": "2027-01-26"}
 
 
 def test_game_type_comes_from_settings_and_seeds_not_yahoo_flags(tmp_path):
