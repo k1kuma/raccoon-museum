@@ -93,9 +93,25 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
   const current = slides[slide];
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSlide((currentSlide) => (currentSlide + 1) % slides.length), 10000);
+    const timer = window.setTimeout(() => setSlide((currentSlide) => (currentSlide + 1) % slides.length), 4000);
     return () => window.clearTimeout(timer);
   }, [slide, slides.length]);
+
+  useEffect(() => {
+    const onKeydown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setSlide((currentSlide) => Math.max(0, currentSlide - 1));
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setSlide((currentSlide) => (currentSlide + 1) % slides.length);
+      }
+    };
+    window.addEventListener('keydown', onKeydown);
+    return () => window.removeEventListener('keydown', onKeydown);
+  }, [slides.length]);
 
   const previousSlide = () => setSlide((currentSlide) => Math.max(0, currentSlide - 1));
   const nextSlide = () => setSlide((currentSlide) => (currentSlide + 1) % slides.length);

@@ -235,10 +235,10 @@ td.win, .win .num, .r-side.win { font-weight: 700; color: var(--green); }
 .wrapped-card::after { bottom: -14rem; left: -12rem; right: auto; top: auto; }
 .wrapped-progress { display: flex; gap: .25rem; margin: 0 0 .45rem; }
 .wrapped-progress i { background: rgb(255 255 255 / 34%); border-radius: 1rem; display: block; flex: 1; height: 4px; overflow: hidden; position: relative; }
-.wrapped-progress i::after { background: #fff; content: ''; inset: 0; position: absolute; transform: translateX(-101%); }
-.wrapped-progress i.is-done::after { transform: translateX(0); }
-.wrapped-progress i.is-active::after { animation: wrapped-progress 10s linear forwards; }
-@keyframes wrapped-progress { to { transform: translateX(0); } }
+.wrapped-progress i::after { background: #fff; content: ''; height: 100%; left: 0; position: absolute; top: 0; width: 0; }
+.wrapped-progress i.is-done::after { width: 100%; }
+.wrapped-progress i.is-active::after { animation: wrapped-progress 4s linear forwards; }
+@keyframes wrapped-progress { from { width: 0; } to { width: 100%; } }
 .wrapped-top { align-items: center; display: flex; font-size: .78rem; font-weight: 700; gap: .45rem; position: relative; z-index: 3; }
 .wrapped-avatar { align-items: center; background: var(--wrapped); border: 1px solid rgb(255 255 255 / 55%); border-radius: 50%; display: inline-flex; font-size: .68rem; height: 1.75rem; justify-content: center; width: 1.75rem; }
 .wrapped-close { align-items: center; background: rgb(0 0 0 / 18%); border: 1px solid rgb(255 255 255 / 42%); border-radius: 50%; color: #fff; display: flex; font: 400 1.3rem/1 var(--sans); height: 2rem; justify-content: center; position: absolute; right: .8rem; text-decoration: none; top: .8rem; width: 2rem; z-index: 4; }
@@ -257,7 +257,7 @@ td.win, .win .num, .r-side.win { font-weight: 700; color: var(--green); }
 .wrapped-next { right: 0; width: 70%; }
 .wrapped-tap:focus-visible, .wrapped-close:focus-visible, .wrapped-share:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .wrapped-return { font-size: .85rem; margin: 1rem auto; max-width: 460px; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .wrapped-content { animation: none; } .wrapped-progress i.is-active::after { animation: none; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .wrapped-content { animation: none; } .wrapped-progress i.is-active::after { animation: none; width: 100%; } }
 .playoff-race { scroll-margin-top: 7rem; }
 .race-note { margin: .1rem 0 .8rem; font-size: .86rem; }
 .race-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .65rem; list-style: none; margin: 0; padding: 0; }
