@@ -25,6 +25,7 @@ const ordinal = (value: number) => {
 
 export default function WrappedStory({ manager, season, seasonYear, lastWeek, teamCount }: Props) {
   const [slide, setSlide] = useState(0);
+  const [progress, setProgress] = useState(0);
   const weeks = season.trend?.weeks || [];
   const bestWeek = useMemo(() => weeks.reduce<Week | null>((best, week) => !best || week.pts > best.pts ? week : best, null), [weeks]);
   const streak = useMemo(() => {
@@ -91,10 +92,22 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
     },
   ];
   const current = slides[slide];
+  const close = () => { window.location.href = '../'; };
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSlide((currentSlide) => (currentSlide + 1) % slides.length), 4000);
-    return () => window.clearTimeout(timer);
+    const duration = 4000;
+    const started = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      setProgress(Math.min(1, (now - started) / duration));
+      if (now - started < duration) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    const timer = window.setTimeout(() => {
+      setSlide((currentSlide) => (currentSlide + 1) % slides.length);
+      setProgress(0);
+    }, duration);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); };
   }, [slide, slides.length]);
 
   useEffect(() => {
@@ -107,6 +120,9 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
         setSlide((currentSlide) => (currentSlide + 1) % slides.length);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
       }
     };
     window.addEventListener('keydown', onKeydown);
@@ -123,11 +139,13 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
     } catch { /* cancelled */ }
   };
 
-  return <section className="wrapped-modal" style={{ '--wrapped': manager.color } as React.CSSProperties} role="dialog" aria-modal="true" aria-label={`${manager.name}'s ${seasonYear} season wrapped`}>
+  return <section className="wrapped-modal" style={{ '--wrapped': manager.color } as React.CSSProperties} role="dialog" aria-modal="true" aria-label={`${manager.name}'s ${seasonYear} season wrapped`}
+    onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
     <div className="wrapped">
-      <div className="wrapped-progress" aria-hidden="true">{slides.map((_, index) => <i key={`${slide}-${index}`} className={index < slide ? 'is-done' : index === slide ? 'is-active' : ''} />)}</div>
+      <div className="wrapped-progress" aria-hidden="true">{slides.map((_, index) => <i key={index}
+        className={index < slide ? 'is-done' : index === slide ? 'is-active' : ''}
+        style={index === slide ? ({ '--story-progress': `${progress * 100}%` } as React.CSSProperties) : undefined} />)}</div>
       <div className="wrapped-card">
-      <a className="wrapped-close" href="../" aria-label="Close Wrapped">×</a>
       <button className="wrapped-tap wrapped-prev" type="button" aria-label="Previous story" onClick={previousSlide} />
       <button className="wrapped-tap wrapped-next" type="button" aria-label={slide === slides.length - 1 ? 'Restart story' : 'Next story'} onClick={nextSlide} />
       <div className="wrapped-top">
