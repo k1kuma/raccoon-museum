@@ -88,7 +88,7 @@ export default function BracketPredictor({ season, rounds, managers, opensOn, cl
               const official = Boolean(officialWinner(game));
               return (
                 <div className="predictor-game" key={keyFor(roundIndex, gameIndex)}>
-                  {entrants.map((manager) => manager ? (
+                  {entrants.map((manager, side) => manager ? (
                     <button key={manager} type="button"
                       className={winner === manager ? 'is-picked' : undefined}
                       aria-pressed={winner === manager}
