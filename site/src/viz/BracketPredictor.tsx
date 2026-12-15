@@ -64,8 +64,13 @@ export default function BracketPredictor({ season, rounds, managers, opensOn, cl
     if (!previous.length) return [game.a || null, game.b || null];
     const winners = previous.map((prior, index) =>
       winnerFor(roundIndex - 1, index, entrantsFor(roundIndex - 1, index, prior), prior));
-    if (winners.some((manager) => !manager)) return [null, null];
     const byes = roundIndex === 1 ? (playoffRounds[0].byes || []).map((team) => team.manager) : [];
+    if (winners.some((manager) => !manager)) {
+      // The bye teams are known before either quarterfinal has a winner. Keep
+      // them on screen after a reset; only their reseeded opponents are TBD.
+      const orderedByes = [...byes].sort((a, b) => (seeds.get(a) || Infinity) - (seeds.get(b) || Infinity));
+      return roundIndex === 1 ? [game.a || orderedByes[gameIndex] || null, null] : [null, null];
+    }
     const remaining = [...byes, ...winners].filter((manager): manager is string => Boolean(manager))
       .sort((a, b) => (seeds.get(a) || Infinity) - (seeds.get(b) || Infinity));
     // Yahoo reseeds every round: the best remaining seed meets the worst remaining seed.

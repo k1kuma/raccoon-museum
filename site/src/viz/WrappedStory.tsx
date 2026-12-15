@@ -25,7 +25,6 @@ const ordinal = (value: number) => {
 
 export default function WrappedStory({ manager, season, seasonYear, lastWeek, teamCount }: Props) {
   const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
   const weeks = season.trend?.weeks || [];
   const bestWeek = useMemo(() => weeks.reduce<Week | null>((best, week) => !best || week.pts > best.pts ? week : best, null), [weeks]);
   const streak = useMemo(() => {
@@ -94,12 +93,12 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
   const current = slides[slide];
 
   useEffect(() => {
-    if (paused) return;
-    const timer = window.setTimeout(() => setSlide((currentSlide) => (currentSlide + 1) % slides.length), 7000);
+    const timer = window.setTimeout(() => setSlide((currentSlide) => (currentSlide + 1) % slides.length), 10000);
     return () => window.clearTimeout(timer);
-  }, [paused, slide, slides.length]);
+  }, [slide, slides.length]);
 
-  const changeSlide = (next: number) => setSlide(Math.max(0, Math.min(slides.length - 1, next)));
+  const previousSlide = () => setSlide((currentSlide) => Math.max(0, currentSlide - 1));
+  const nextSlide = () => setSlide((currentSlide) => (currentSlide + 1) % slides.length);
   const share = async () => {
     const shareData = { title: `${manager.name}'s ${seasonYear} Wrapped`, text: `${manager.name}: ${record}, ${fmt(season.pointsFor)} points through Week ${lastWeek}.`, url: location.href };
     try {
@@ -108,14 +107,15 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
     } catch { /* cancelled */ }
   };
 
-  return <section className="wrapped" style={{ '--wrapped': manager.color } as React.CSSProperties} aria-label={`${manager.name}'s ${seasonYear} season wrapped`}>
-    <div className="wrapped-progress" aria-hidden="true">{slides.map((_, index) => <i key={index} className={index <= slide ? 'is-done' : ''} />)}</div>
-    <div className="wrapped-card">
-      <button className="wrapped-tap wrapped-prev" type="button" aria-label="Previous story" onClick={() => changeSlide(slide - 1)} />
-      <button className="wrapped-tap wrapped-next" type="button" aria-label="Next story" onClick={() => changeSlide(slide + 1)} />
+  return <section className="wrapped-modal" style={{ '--wrapped': manager.color } as React.CSSProperties} role="dialog" aria-modal="true" aria-label={`${manager.name}'s ${seasonYear} season wrapped`}>
+    <div className="wrapped">
+      <div className="wrapped-progress" aria-hidden="true">{slides.map((_, index) => <i key={`${slide}-${index}`} className={index < slide ? 'is-done' : index === slide ? 'is-active' : ''} />)}</div>
+      <div className="wrapped-card">
+      <a className="wrapped-close" href="../" aria-label="Close Wrapped">×</a>
+      <button className="wrapped-tap wrapped-prev" type="button" aria-label="Previous story" onClick={previousSlide} />
+      <button className="wrapped-tap wrapped-next" type="button" aria-label={slide === slides.length - 1 ? 'Restart story' : 'Next story'} onClick={nextSlide} />
       <div className="wrapped-top">
         <span className="wrapped-avatar">{manager.initials}</span><span>{manager.name}'s Wrapped</span>
-        <button type="button" className="wrapped-pause" onClick={() => setPaused((value) => !value)} aria-label={paused ? 'Resume story' : 'Pause story'}>{paused ? '▶' : 'Ⅱ'}</button>
       </div>
       <div className="wrapped-content" key={slide}>
         <span className="wrapped-art" aria-hidden="true">{current.art}</span>
@@ -125,10 +125,7 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
         <strong className="wrapped-stat">{current.stat}</strong>
         <p className="wrapped-caption">{current.caption}</p>
       </div>
-      <div className="wrapped-actions">
-        <button type="button" onClick={() => changeSlide(slide - 1)} disabled={slide === 0}>Back</button>
-        <span>{slide + 1} / {slides.length}</span>
-        {slide === slides.length - 1 ? <button type="button" onClick={share}>Share</button> : <button type="button" onClick={() => changeSlide(slide + 1)}>Next</button>}
+      {slide === slides.length - 1 && <button type="button" className="wrapped-share" onClick={share}>Share your Wrapped</button>}
       </div>
     </div>
   </section>;
