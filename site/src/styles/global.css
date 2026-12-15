@@ -235,9 +235,9 @@ td.win, .win .num, .r-side.win { font-weight: 700; color: var(--green); }
 .wrapped-card::after { bottom: -14rem; left: -12rem; right: auto; top: auto; }
 .wrapped-progress { display: flex; gap: .25rem; margin: 0 0 .45rem; }
 .wrapped-progress i { background: rgb(255 255 255 / 34%); border-radius: 1rem; display: block; flex: 1; height: 4px; overflow: hidden; position: relative; }
-.wrapped-progress i::after { background: #fff; content: ''; height: 100%; left: 0; position: absolute; top: 0; width: 0; }
-.wrapped-progress i.is-done::after { width: 100%; }
-.wrapped-progress i.is-active::after { width: var(--story-progress, 0%); }
+.wrapped-progress i::after { background: #fff; content: ''; height: 100%; left: 0; position: absolute; top: 0; transform: scaleX(0); transform-origin: left center; width: 100%; will-change: transform; }
+.wrapped-progress i.is-done::after { transform: scaleX(1); }
+.wrapped-progress i.is-active::after { transform: scaleX(var(--story-progress, 0)); }
 .wrapped-top { align-items: center; display: flex; font-size: .78rem; font-weight: 700; gap: .45rem; position: relative; z-index: 3; }
 .wrapped-avatar { align-items: center; background: var(--wrapped); border: 1px solid rgb(255 255 255 / 55%); border-radius: 50%; display: inline-flex; font-size: .68rem; height: 1.75rem; justify-content: center; width: 1.75rem; }
 .wrapped-content { animation: wrapped-in .32s ease-out; display: flex; flex-direction: column; justify-content: center; min-height: calc(min(680px, 75vh) - 8rem); position: relative; text-align: center; z-index: 1; }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 type Week = { week: number; pts: number; med: number; avg: number; res: string; opp: string };
 type Season = {
@@ -25,7 +25,7 @@ const ordinal = (value: number) => {
 
 export default function WrappedStory({ manager, season, seasonYear, lastWeek, teamCount }: Props) {
   const [slide, setSlide] = useState(0);
-  const [progress, setProgress] = useState(0);
+  const progressBar = useRef<HTMLElement | null>(null);
   const weeks = season.trend?.weeks || [];
   const bestWeek = useMemo(() => weeks.reduce<Week | null>((best, week) => !best || week.pts > best.pts ? week : best, null), [weeks]);
   const streak = useMemo(() => {
@@ -99,13 +99,12 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
     const started = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      setProgress(Math.min(1, (now - started) / duration));
+      progressBar.current?.style.setProperty('--story-progress', String(Math.min(1, (now - started) / duration)));
       if (now - started < duration) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     const timer = window.setTimeout(() => {
       setSlide((currentSlide) => (currentSlide + 1) % slides.length);
-      setProgress(0);
     }, duration);
     return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); };
   }, [slide, slides.length]);
@@ -144,7 +143,7 @@ export default function WrappedStory({ manager, season, seasonYear, lastWeek, te
     <div className="wrapped">
       <div className="wrapped-progress" aria-hidden="true">{slides.map((_, index) => <i key={index}
         className={index < slide ? 'is-done' : index === slide ? 'is-active' : ''}
-        style={index === slide ? ({ '--story-progress': `${progress * 100}%` } as React.CSSProperties) : undefined} />)}</div>
+        ref={index === slide ? progressBar : undefined} />)}</div>
       <div className="wrapped-card">
       <button className="wrapped-tap wrapped-prev" type="button" aria-label="Previous story" onClick={previousSlide} />
       <button className="wrapped-tap wrapped-next" type="button" aria-label={slide === slides.length - 1 ? 'Restart story' : 'Next story'} onClick={nextSlide} />
