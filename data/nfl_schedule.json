@@ -1,60 +1,8 @@
 {
- "fetched_at": "2026-12-13T10:01:40Z",
- "from": "2026-12-12",
- "to": "2026-12-21",
+ "fetched_at": "2026-12-15T10:01:36Z",
+ "from": "2026-12-14",
+ "to": "2026-12-23",
  "games": [
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "ATL @ CLE"
-  },
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "CHI @ MIA"
-  },
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "DEN @ NYJ"
-  },
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "HOU @ WSH"
-  },
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "IND @ PHI"
-  },
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "KC @ CIN"
-  },
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "NO @ CAR"
-  },
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "TB @ BAL"
-  },
-  {
-   "kickoff": "2026-12-13T18:00Z",
-   "name": "TEN @ DET"
-  },
-  {
-   "kickoff": "2026-12-13T21:05Z",
-   "name": "LAC @ LV"
-  },
-  {
-   "kickoff": "2026-12-13T21:25Z",
-   "name": "LAR @ SF"
-  },
-  {
-   "kickoff": "2026-12-13T21:25Z",
-   "name": "NYG @ SEA"
-  },
-  {
-   "kickoff": "2026-12-14T01:20Z",
-   "name": "BUF @ GB"
-  },
   {
    "kickoff": "2026-12-15T01:15Z",
    "name": "PIT @ JAX"
