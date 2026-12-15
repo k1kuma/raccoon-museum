@@ -1411,6 +1411,11 @@ class Museum:
         picture = self.playoff_picture(standings)
         if not picture or not live or picture["weeksLeft"] > 3:
             return None
+        start = self.seasons.get(self.latest["season"], {}).get("playoff_start_week")
+        # Feature the final four regular-season scoreboards only. Once the
+        # postseason starts, the bracket is the relevant playoff story.
+        if not start or not (start - 4 <= live.get("week", 0) < start):
+            return None
         if live.get("season") != self.latest["season"] or live.get("week") != self.latest["week"] + 1:
             return None
 

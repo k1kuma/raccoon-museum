@@ -34,6 +34,17 @@ export default function BracketPredictor({ season, rounds, managers, opensOn, cl
   const names = useMemo(() => new Map(managers.map((manager) => [manager.id, manager.name])), [managers]);
   const colors = useMemo(() => new Map(managers.map((manager) => [manager.id, manager.color])), [managers]);
   const playoffRounds = useMemo(() => rounds.map((round) => ({ ...round, games: titleGames(round) })), [rounds]);
+  const seeds = useMemo(() => {
+    const out = new Map<string, number>();
+    rounds.forEach((round) => {
+      round.byes?.forEach((team) => out.set(team.manager, team.seed));
+      round.games.forEach((game) => {
+        if (game.a && game.aSeed) out.set(game.a, game.aSeed);
+        if (game.b && game.bSeed) out.set(game.b, game.bSeed);
+      });
+    });
+    return out;
+  }, [rounds]);
 
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(picks)); } catch {}
@@ -51,18 +62,14 @@ export default function BracketPredictor({ season, rounds, managers, opensOn, cl
     if (game.a && game.b) return [game.a, game.b];
     const previous = playoffRounds[roundIndex - 1]?.games || [];
     if (!previous.length) return [game.a || null, game.b || null];
-    if (roundIndex === 1 && game.a) {
-      // Yahoo's six-team bracket sends the later quarterfinal to the top seed.
-      const source = previous.length - 1 - gameIndex;
-      const prior = previous[source];
-      return [game.a, prior ? winnerFor(0, source, entrantsFor(0, source, prior), prior) : null];
-    }
-    const first = previous[gameIndex * 2];
-    const second = previous[gameIndex * 2 + 1];
-    return [
-      first ? winnerFor(roundIndex - 1, gameIndex * 2, entrantsFor(roundIndex - 1, gameIndex * 2, first), first) : null,
-      second ? winnerFor(roundIndex - 1, gameIndex * 2 + 1, entrantsFor(roundIndex - 1, gameIndex * 2 + 1, second), second) : null,
-    ];
+    const winners = previous.map((prior, index) =>
+      winnerFor(roundIndex - 1, index, entrantsFor(roundIndex - 1, index, prior), prior));
+    if (winners.some((manager) => !manager)) return [null, null];
+    const byes = roundIndex === 1 ? (playoffRounds[0].byes || []).map((team) => team.manager) : [];
+    const remaining = [...byes, ...winners].filter((manager): manager is string => Boolean(manager))
+      .sort((a, b) => (seeds.get(a) || Infinity) - (seeds.get(b) || Infinity));
+    // Yahoo reseeds every round: the best remaining seed meets the worst remaining seed.
+    return [remaining[gameIndex] || null, remaining[remaining.length - 1 - gameIndex] || null];
   };
 
   return (
@@ -81,7 +88,7 @@ export default function BracketPredictor({ season, rounds, managers, opensOn, cl
               const official = Boolean(officialWinner(game));
               return (
                 <div className="predictor-game" key={keyFor(roundIndex, gameIndex)}>
-                  {entrants.map((manager, side) => manager ? (
+                  {entrants.map((manager) => manager ? (
                     <button key={manager} type="button"
                       className={winner === manager ? 'is-picked' : undefined}
                       aria-pressed={winner === manager}
@@ -89,7 +96,7 @@ export default function BracketPredictor({ season, rounds, managers, opensOn, cl
                       onClick={() => setPicks((current) => ({ ...current, [keyFor(roundIndex, gameIndex)]: manager }))}>
                       <i style={{ background: colors.get(manager) }} />
                       <span>{names.get(manager) || manager}</span>
-                      {game[side === 0 ? 'aSeed' : 'bSeed'] && <em>#{game[side === 0 ? 'aSeed' : 'bSeed']}</em>}
+                      {seeds.get(manager) && <em>#{seeds.get(manager)}</em>}
                     </button>
                   ) : <span className="predictor-tbd" key={`tbd-${side}`}>Pick earlier round</span>)}
                   {official && <small>Official result</small>}
