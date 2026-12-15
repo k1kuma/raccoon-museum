@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import Avatar from '../../components/Avatar.astro';
+import { archives, managers, meta, url } from '../../lib/data';
+
+const current = archives.find((season: any) => season.season === meta.latest.season);
+const eligible = managers.filter((manager: any) => manager.seasons.some((season: any) => season.season === meta.latest.season));
+---
+<Base title={`${meta.latest.season} Season Wrapped`} description={`A personal ${meta.latest.season} season recap for every manager.`} wing="wrapped">
+  <section class="wrapped-intro">
+    <p class="eyebrow">{meta.latest.season} SEASON WRAPPED</p>
+    <h1>Your season, in six slides.</h1>
+    <p class="lede">Pick a team for a shareable, story-style look at the season through Week {current?.lastCompletedWeek ?? meta.latest.week}.</p>
+  </section>
+  <section class="wrapped-picker" aria-label="Choose a manager">
+    {eligible.map((manager: any) => <a href={url(`wrapped/${manager.id}`)} data-manager={manager.id}><Avatar id={manager.id} size="lg" /><span>{manager.name}</span><small>View Wrapped →</small></a>)}
+  </section>
+</Base>

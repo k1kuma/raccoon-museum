@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import WrappedStory from '../../viz/WrappedStory';
+import { archives, managers, meta, url } from '../../lib/data';
+
+const seasonYear = meta.latest.season;
+const archive = archives.find((season: any) => season.season === seasonYear);
+export function getStaticPaths() {
+  return managers.filter((manager: any) => manager.seasons.some((season: any) => season.season === meta.latest.season))
+    .map((manager: any) => ({ params: { id: manager.id }, props: { manager } }));
+}
+const { manager } = Astro.props;
+const season = manager.seasons.find((entry: any) => entry.season === seasonYear);
+---
+<Base title={`${manager.name}'s ${seasonYear} Wrapped`} description={`${manager.name}'s ${seasonYear} fantasy football season in six slides.`} wing="wrapped">
+  <nav class="crumbs"><a href={url('wrapped')}>Season Wrapped</a> / <span>{manager.name}</span></nav>
+  <WrappedStory client:load manager={manager} season={season} seasonYear={seasonYear} lastWeek={archive?.lastCompletedWeek ?? meta.latest.week} teamCount={archive?.numTeams ?? 12} />
+  <p class="wrapped-return"><a href={url('wrapped')}>← Pick another team</a> · Statistics reflect completed regular-season weeks only.</p>
+</Base>
