@@ -247,6 +247,19 @@ def test_live_scoreboard_orders_playoff_placement_and_consolation():
                                                      {"a": "2", "b": "3", "live": True}]}]}
     board = stats.Museum.live_board(museum, live, bracket)
     assert [g["kind"] for g in board["games"]] == ["playoff", "playoff", "placement", "consolation"]
+    museum.rows = [{"season": 2026, "week": 15, "manager": manager, "title_path": True,
+                    "result": "L", "team_key": manager, "points": 90} for manager in ("5", "6")]
+    board = stats.Museum.live_board(museum, live, bracket)
+    assert board["games"][2]["label"] == "5th place"
+    museum.rows.extend({"season": 2026, "week": 16, "manager": manager, "title_path": True,
+                        "result": "L", "team_key": manager, "points": 90} for manager in ("3", "4"))
+    live["week"] = 17
+    live["games"] = [{"teams": [{"teamKey": a, "points": 0, "projected": None},
+                                {"teamKey": b, "points": 0, "projected": None}]}
+                     for a, b in [("1", "2"), ("3", "4"), ("5", "6")]]
+    bracket["rounds"] = [{"week": 17, "games": [{"a": "1", "b": "2", "live": True}]}]
+    board = stats.Museum.live_board(museum, live, bracket)
+    assert [g["label"] for g in board["games"]] == ["", "3rd place", "5th place"]
 
 
 def test_benchmarks_and_carry_use_only_final_regular_weeks(tmp_path):

@@ -62,7 +62,7 @@ import SegmentLabel from '../components/SegmentLabel.astro';
       {live.games.some((g: any) => g.spread != null) && (
         <p class="muted live-note">Museum lines are for fun and use each team’s last five completed games.</p>
       )}
-      {[{ kind: 'playoff', title: 'Playoff matchups' }, { kind: 'placement', title: 'Playoff placement' },
+      {[{ kind: 'playoff', title: 'Playoff matchups' }, { kind: 'placement', title: '' },
         { kind: null, title: '' }, { kind: 'consolation', title: 'Toilet bowl matchups' }].map(({ kind, title }) => {
         const games = live.games.filter((g: any) => (g.kind ?? null) === kind);
         return games.length > 0 && <div class="live-group">

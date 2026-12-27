@@ -1573,6 +1573,9 @@ class Museum:
                          and settings.get("num_playoff_teams") and team["playoff_seed"] <= settings["num_playoff_teams"]}
         if len(playoff_teams) != settings.get("num_playoff_teams"):
             playoff_teams = set()
+        title_losses = {row["manager"]: row["week"] for row in self.rows
+                        if row["season"] == live["season"] and row["week"] < live["week"]
+                        and row.get("title_path") and row.get("result") == "L"}
         for g in live.get("games", []):
             sides = [{"manager": self.mgr(t["teamKey"]), "team": self.teams.get(t["teamKey"], {}).get("name", ""),
                       "teamId": self.teams.get(t["teamKey"], {}).get("team_id"),
@@ -1595,7 +1598,14 @@ class Museum:
                     kind = "consolation"
                 elif title_pairs:
                     kind = "placement"
-            games.append({"label": g.get("label", ""), "kind": kind, "a": a, "b": b, "leader": lead,
+            label = g.get("label", "")
+            if kind == "placement" and settings.get("num_playoff_teams") == 6:
+                loss_weeks = {title_losses.get(a["manager"]), title_losses.get(b["manager"])}
+                if loss_weeks == {settings["end_week"] - 1} and live["week"] == settings["end_week"]:
+                    label = "3rd place"
+                elif loss_weeks == {settings["playoff_start_week"]}:
+                    label = "5th place"
+            games.append({"label": label, "kind": kind, "a": a, "b": b, "leader": lead,
                           "projectedWinner": proj, "spread": spread, "total": total})
         if not games:
             return None
