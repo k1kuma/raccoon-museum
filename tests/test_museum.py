@@ -194,6 +194,46 @@ def test_carry_share_concentration():
     assert stats.carry_share({})["total"] == 0
 
 
+def test_playoff_bracket_excludes_live_and_final_placement_games():
+    standings = [{"manager": str(i), "team": str(i)} for i in range(1, 7)]
+    rows = [
+        {"season": 2026, "week": 15, "team_key": str(i), "opponent_key": str(j),
+         "manager": str(i), "opponent": str(j), "title_path": True, "result": result,
+         "points": 100, "opponent_points": 90, "round_label": "Quarterfinal"}
+        for i, j, result in [(3, 6, "W"), (6, 3, "L"), (4, 5, "W"), (5, 4, "L")]
+    ]
+    museum = SimpleNamespace(latest={"season": 2026, "week": 15},
+        seasons={2026: {"playoff_start_week": 15, "end_week": 17, "num_playoff_teams": 6}},
+        games=lambda segment: rows, finished=lambda season: False, mgr=lambda key: key,
+        round_name=lambda season, week: {15: "Quarterfinals", 16: "Semifinals", 17: "Championship week"}[week],
+        playoff_picture=lambda standings: None)
+    live = {"season": 2026, "week": 16, "games": [
+        {"teams": [{"teamKey": a, "points": 0}, {"teamKey": b, "points": 0}]}
+        for a, b in [("1", "4"), ("2", "3"), ("5", "6")]]}
+    bracket = stats.Museum.playoff_bracket(museum, standings, live)
+    assert {(g["a"], g["b"]) for g in bracket["rounds"][1]["games"]} == {("1", "4"), ("2", "3")}
+    rows.append({"season": 2026, "week": 16, "team_key": "5", "opponent_key": "6",
+                 "manager": "5", "opponent": "6", "title_path": False, "result": "W",
+                 "points": 100, "opponent_points": 90, "round_label": "Placement"})
+    bracket = stats.Museum.playoff_bracket(museum, standings)
+    assert all(g["label"] != "Placement" for g in bracket["rounds"][1]["games"])
+    # Until both quarterfinals are official, do not mistake a placement game for a semifinal.
+    saved = rows[:]
+    rows[:] = [row for row in saved if row["week"] != 15 or row["manager"] not in ("4", "5")]
+    bracket = stats.Museum.playoff_bracket(museum, standings, live)
+    assert not any(g.get("live") for g in bracket["rounds"][1]["games"])
+    rows[:] = saved
+    for a, b, result in [("1", "4", "W"), ("4", "1", "L"), ("2", "3", "W"), ("3", "2", "L")]:
+        rows.append({"season": 2026, "week": 16, "team_key": a, "opponent_key": b,
+                     "manager": a, "opponent": b, "title_path": True, "result": result,
+                     "points": 100, "opponent_points": 90, "round_label": "Semifinal"})
+    live["week"] = 17
+    live["games"] = [{"teams": [{"teamKey": a, "points": 0}, {"teamKey": b, "points": 0}]}
+                     for a, b in [("1", "2"), ("3", "4"), ("5", "6")]]
+    bracket = stats.Museum.playoff_bracket(museum, standings, live)
+    assert [(g["a"], g["b"]) for g in bracket["rounds"][2]["games"]] == [("1", "2")]
+
+
 def test_benchmarks_and_carry_use_only_final_regular_weeks(tmp_path):
     db_path = sample.generate(tmp_path / "s.sqlite", today=date(2026, 11, 14))
     stats.build(db_path, tmp_path)

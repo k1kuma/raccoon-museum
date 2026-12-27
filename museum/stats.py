@@ -1326,7 +1326,8 @@ class Museum:
         by_seed = {team["seed"]: team for team in seeded}
         actual_by_week = defaultdict(list)
         for row in self.games("playoffs"):
-            if row["season"] != season or row["team_key"] >= (row["opponent_key"] or ""):
+            if (row["season"] != season or not row["title_path"]
+                    or row["team_key"] >= (row["opponent_key"] or "")):
                 continue
             a, b = row["manager"], row["opponent"]
             actual_by_week[row["week"]].append({
@@ -1341,13 +1342,18 @@ class Museum:
         live_week = None
         if live and live.get("season") == season and start <= live.get("week", 0) <= end:
             live_games = []
+            eliminated = {row["manager"] for row in self.games("playoffs")
+                          if row["season"] == season and row["week"] < live["week"]
+                          and row["title_path"] and row["result"] == "L"}
+            remaining = {team["manager"] for team in seeded} - eliminated
+            expected_remaining = min(count, 2 ** (end - live["week"] + 1))
             for game in live.get("games", []):
                 teams = game.get("teams", [])
                 if len(teams) != 2:
                     continue
                 a, b = (self.mgr(team.get("teamKey")) for team in teams)
-                if a not in {team["manager"] for team in seeded} or b not in {team["manager"] for team in seeded}:
-                    continue  # consolation matchup
+                if len(remaining) != expected_remaining or a not in remaining or b not in remaining:
+                    continue  # placement/consolation game, or previous results not finalized yet
                 live_label = {"Quarterfinals": "Quarterfinal", "Semifinals": "Semifinal",
                               "Championship week": "Championship"}.get(self.round_name(season, live["week"]), "Playoffs")
                 live_games.append({
@@ -1357,7 +1363,9 @@ class Museum:
                     "aPoints": teams[0].get("points"), "bPoints": teams[1].get("points"),
                     "label": live_label, "live": True,
                 })
-            if live_games:
+            # Avoid replacing a complete round with a partial or malformed snapshot.
+            participants = [game[side] for game in live_games for side in ("a", "b")]
+            if len(live_games) == expected_remaining // 2 and len(set(participants)) == expected_remaining:
                 live_week = live["week"]
                 actual_by_week[live_week] = live_games
 
