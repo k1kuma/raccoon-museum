@@ -1546,7 +1546,7 @@ class Museum:
                            "managers": len(self.managers), "trades": len({t["transaction_key"] for t in self.txs
                                                                          if t["type"] == "trade"})}}
 
-    def live_board(self, live: dict | None) -> dict | None:
+    def live_board(self, live: dict | None, bracket: dict | None = None) -> dict | None:
         """In-progress week from `scrape --live`. Display-only: it never feeds records, streaks or standings."""
         if not live or live.get("season") != self.latest["season"] or live.get("week", 0) <= self.latest["week"]:
             return None  # missing, or already final in the database
@@ -1562,6 +1562,17 @@ class Museum:
                 completed[row["team_key"]].append(row["points"])
 
         games = []
+        round_data = next((r for r in (bracket or {}).get("rounds", []) if r["week"] == live["week"]), None)
+        title_pairs = {frozenset((g["a"], g["b"])) for g in (round_data or {}).get("games", [])
+                       if g.get("live") and g.get("a") and g.get("b")}
+        settings = self.seasons.get(live["season"], {})
+        is_postseason = bool(settings.get("playoff_start_week") and settings.get("end_week")
+                             and settings["playoff_start_week"] <= live["week"] <= settings["end_week"])
+        playoff_teams = {self.mgr(key) for key, team in self.teams.items()
+                         if team["season"] == live["season"] and team.get("playoff_seed")
+                         and settings.get("num_playoff_teams") and team["playoff_seed"] <= settings["num_playoff_teams"]}
+        if len(playoff_teams) != settings.get("num_playoff_teams"):
+            playoff_teams = set()
         for g in live.get("games", []):
             sides = [{"manager": self.mgr(t["teamKey"]), "team": self.teams.get(t["teamKey"], {}).get("name", ""),
                       "teamId": self.teams.get(t["teamKey"], {}).get("team_id"),
@@ -1576,10 +1587,19 @@ class Museum:
             recent = [completed[t["teamKey"]] for t in g["teams"]]
             spread = point_spread(*recent)
             total = point_total(*recent)
-            games.append({"label": g.get("label", ""), "a": a, "b": b, "leader": lead,
+            kind = None
+            if is_postseason:
+                if frozenset((a["manager"], b["manager"])) in title_pairs:
+                    kind = "playoff"
+                elif playoff_teams and (a["manager"] not in playoff_teams or b["manager"] not in playoff_teams):
+                    kind = "consolation"
+                elif title_pairs:
+                    kind = "placement"
+            games.append({"label": g.get("label", ""), "kind": kind, "a": a, "b": b, "leader": lead,
                           "projectedWinner": proj, "spread": spread, "total": total})
         if not games:
             return None
+        games.sort(key=lambda g: {"playoff": 0, "placement": 1, None: 2, "consolation": 3}[g["kind"]])
         started = any(g[s]["points"] for g in games for s in ("a", "b"))
         return {"season": live["season"], "week": live["week"], "final": bool(live.get("final")),
                 "started": started, "updatedAt": live["fetchedAt"], "games": games}
@@ -1620,8 +1640,8 @@ class Museum:
         unlucky = next(c for c in shame if c["slug"] == "unlucky-losses")
         managers = self.manager_pages(bench, drafts, trades, h2h, unlucky, active, allplay, profile)
         lobby = self.lobby({"records": records, "shame": shame}, bench, active, h2h)
-        lobby["live"] = self.live_board(live)
         lobby["playoffBracket"] = self.playoff_bracket(lobby["standings"], live)
+        lobby["live"] = self.live_board(live, lobby["playoffBracket"])
         lobby["predictorWindow"] = self.predictor_window()
         lobby["playoffRace"] = self.playoff_race(lobby["standings"], lobby["live"])
         lobby["previews"] = matchup_previews(self, live if lobby["live"] else None)

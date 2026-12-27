@@ -297,6 +297,10 @@ summary { cursor: pointer; font-weight: 600; }
 .live-note { margin: .25rem 0 .75rem; font-size: .85rem; }
 .live-games { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
 .live-game { border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); display: block; padding: .5rem .65rem; text-decoration: none; }
+.live-group + .live-group { margin-top: 1rem; }
+.live-group h3 { color: var(--muted); font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; }
+.live-game-playoff { border-color: #b59148; box-shadow: inset 3px 0 0 #b59148; }
+.live-game-consolation { border-color: #b2a7ba; box-shadow: inset 3px 0 0 #b2a7ba; }
 .live-game:hover { border-color: var(--accent); color: var(--ink); text-decoration: none; }
 .live-game .kicker { display: block; margin-bottom: .2rem; }
 .live-side { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 .5rem; padding: .15rem 0; }

@@ -20,7 +20,9 @@ if (live?.games?.length) {
     week = wk.week;
     status = 'Final';
     href = `archives/${season.season}#week-${wk.week}`;
-    games = wk.games.map((g: any) => ({ a: g.a, b: g.b, ap: g.aPoints, bp: g.bPoints, label: g.label }));
+    games = [...wk.games].sort((a: any, b: any) =>
+      (a.titlePath ? 0 : a.consolation ? 2 : 1) - (b.titlePath ? 0 : b.consolation ? 2 : 1))
+      .map((g: any) => ({ a: g.a, b: g.b, ap: g.aPoints, bp: g.bPoints, label: g.label }));
   }
 }
 const lead = (x: number | null, y: number | null) => x != null && y != null && x > y;

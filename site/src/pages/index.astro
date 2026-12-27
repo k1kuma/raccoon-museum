@@ -62,10 +62,15 @@ import SegmentLabel from '../components/SegmentLabel.astro';
       {live.games.some((g: any) => g.spread != null) && (
         <p class="muted live-note">Museum lines are for fun and use each team’s last five completed games.</p>
       )}
-      <ul class="live-games">
-        {live.games.map((g: any) => (
+      {[{ kind: 'playoff', title: 'Playoff matchups' }, { kind: 'placement', title: 'Playoff placement' },
+        { kind: null, title: '' }, { kind: 'consolation', title: 'Toilet bowl matchups' }].map(({ kind, title }) => {
+        const games = live.games.filter((g: any) => (g.kind ?? null) === kind);
+        return games.length > 0 && <div class="live-group">
+          {title && <h3>{title}</h3>}
+          <ul class="live-games">
+        {games.map((g: any) => (
           <li data-manager={g.a.manager}>
-            <a class="live-game" href={yahooMatchupUrl(live.week, g.a.teamId, g.b.teamId)} rel="noopener" aria-label={`Open ${g.a.team} versus ${g.b.team} in Yahoo Fantasy`}>
+            <a class:list={['live-game', { 'live-game-playoff': kind === 'playoff', 'live-game-consolation': kind === 'consolation' }]} href={yahooMatchupUrl(live.week, g.a.teamId, g.b.teamId)} rel="noopener" aria-label={`Open ${g.a.team} versus ${g.b.team} in Yahoo Fantasy`}>
               {g.label && <span class="kicker">{g.label}</span>}
               {['a', 'b'].map((side) => {
                 const t = g[side];
@@ -87,7 +92,9 @@ import SegmentLabel from '../components/SegmentLabel.astro';
             </a>
           </li>
         ))}
-      </ul>
+          </ul>
+        </div>;
+      })}
     </section>
   )}
 

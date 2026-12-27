@@ -234,6 +234,21 @@ def test_playoff_bracket_excludes_live_and_final_placement_games():
     assert [(g["a"], g["b"]) for g in bracket["rounds"][2]["games"]] == [("1", "2")]
 
 
+def test_live_scoreboard_orders_playoff_placement_and_consolation():
+    from datetime import datetime, timezone
+    teams = {str(i): {"season": 2026, "name": str(i), "team_id": i, "playoff_seed": i} for i in range(1, 9)}
+    museum = SimpleNamespace(latest={"season": 2026, "week": 15}, rows=[], teams=teams, mgr=lambda key: key,
+        seasons={2026: {"playoff_start_week": 15, "end_week": 17, "num_playoff_teams": 6}})
+    live = {"season": 2026, "week": 16, "fetchedAt": datetime.now(timezone.utc).isoformat(),
+            "games": [{"teams": [{"teamKey": a, "points": 0, "projected": None},
+                                  {"teamKey": b, "points": 0, "projected": None}]}
+                      for a, b in [("7", "8"), ("5", "6"), ("1", "4"), ("2", "3")]]}
+    bracket = {"rounds": [{"week": 16, "games": [{"a": "1", "b": "4", "live": True},
+                                                     {"a": "2", "b": "3", "live": True}]}]}
+    board = stats.Museum.live_board(museum, live, bracket)
+    assert [g["kind"] for g in board["games"]] == ["playoff", "playoff", "placement", "consolation"]
+
+
 def test_benchmarks_and_carry_use_only_final_regular_weeks(tmp_path):
     db_path = sample.generate(tmp_path / "s.sqlite", today=date(2026, 11, 14))
     stats.build(db_path, tmp_path)
