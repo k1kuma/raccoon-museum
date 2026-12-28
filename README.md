@@ -20,6 +20,8 @@ Every exhibit and every entry has a shareable URL. On phones, the Share button o
 Pick yourself in **"Who are you?"** (saved in your browser) to highlight your team everywhere.
 Entries from the latest week get a **New this week** badge.
 
+For coding agents, see [`AGENTS.md`](AGENTS.md) for repository guidance and [`docs/agent-prompts.md`](docs/agent-prompts.md) for optional task templates.
+
 ## How it works
 
 ```
