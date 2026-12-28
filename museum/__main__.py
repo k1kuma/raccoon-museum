@@ -48,7 +48,13 @@ def main(argv: list[str] | None = None) -> int:
     p_mgr = sub.add_parser("managers", help="list teams/GUIDs to help fill in data/managers.yaml")
     p_mgr.add_argument("--db", type=Path)
 
-    for subparser in (p_sample, p_ingest, p_scrape, p_stats, p_mgr):
+    p_refresh = sub.add_parser("refresh", help="refresh one league with isolated logs and staged output")
+    p_refresh.add_argument("--source", choices=("api", "sample"), default="api")
+    p_refresh.add_argument("--full", action="store_true", help="re-fetch all seasons")
+    p_refresh.add_argument("--time-budget", type=float, default=300, help="minutes before stopping")
+    p_refresh.add_argument("--delay", type=float, default=0.35, help="seconds between API calls")
+
+    for subparser in (p_sample, p_ingest, p_scrape, p_stats, p_mgr, p_refresh):
         subparser.add_argument("--league", default="raccoons", help="league configuration slug (default: raccoons)")
 
     args = parser.parse_args(argv)
@@ -66,7 +72,10 @@ def main(argv: list[str] | None = None) -> int:
         from dataclasses import replace
         league = replace(league, league_id=os.environ["YAHOO_LEAGUE_ID"])
 
-    if args.cmd == "sample":
+    if args.cmd == "refresh":
+        from .refresh import run
+        return run(league, args)
+    elif args.cmd == "sample":
         from .sample import generate
 
         path = generate(args.db or league.sample_database)

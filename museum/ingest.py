@@ -368,6 +368,8 @@ def ingest_season(y: Yahoo, conn, league_id: str, game_id: str, meta: dict, full
             except StopIngest:
                 raise
             except Exception as exc:  # noqa: BLE001
+                if getattr(y, "strict", False):
+                    raise
                 log.warning("%s wk%s team %s roster unavailable: %s", season, week, team_id, exc)
                 continue
             for p in as_list(players, "player"):
@@ -408,6 +410,8 @@ def ingest_draft(y: Yahoo, conn, league_id, game_id, season, finished, last_comp
         except StopIngest:
             raise
         except Exception as exc:  # noqa: BLE001
+            if getattr(y, "strict", False):
+                raise
             log.warning("player %s season stats unavailable: %s", player_key, exc)
         db.upsert(conn, "draft_picks", {
             "season": season, "pick": intval(d.get("pick")), "round": intval(d.get("round")),
@@ -507,9 +511,11 @@ def run(args) -> int:
         return run_live(args)
     deadline = time.time() + args.time_budget * 60
     y = Yahoo(delay=args.delay, deadline=deadline)
+    y.strict = getattr(args, "strict", False)
     # Discover before touching the DB so a failed login never leaves an empty league.sqlite behind.
     chain = discover_chain(y, args.league_id, os.environ.get("YAHOO_GAME_ID") or None)
     conn = db.connect(args.db)
+    failed = False
     try:
         log.info("Discovered seasons: %s", ", ".join(str(m.get("season")) for _, _, m in chain))
         for league_id, game_id, meta in reversed(chain):  # newest first so this week's data lands quickly
@@ -522,11 +528,13 @@ def run(args) -> int:
             except Exception:  # noqa: BLE001 - one bad season shouldn't sink the run
                 log.exception("Season %s failed; continuing", meta.get("season"))
                 conn.rollback()
+                failed = True
     except StopIngest as exc:
         log.warning("Stopping early (%s); progress is saved and the next run resumes.", exc)
+        failed = True
     db.set_meta(conn, "is_sample", "0")
     db.set_meta(conn, "last_ingest", datetime.now(timezone.utc).isoformat())
     conn.commit()
     conn.close()
     log.info("Done. %s API calls.", y.calls)
-    return 0
+    return 1 if failed and getattr(args, "strict", False) else 0

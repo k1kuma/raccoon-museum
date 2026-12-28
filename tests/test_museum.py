@@ -69,6 +69,107 @@ def test_default_league_context_preserves_existing_output(tmp_path):
         assert old == new, path.name
 
 
+def test_refresh_isolates_leagues_and_preserves_data_on_import_failure(tmp_path, monkeypatch):
+    from museum import config, refresh
+
+    contexts = []
+    for slug in ("one", "two"):
+        folder = tmp_path / "leagues" / slug
+        folder.mkdir(parents=True)
+        (folder / "league.yaml").write_text(f"name: {slug}\nleague_id: '123'\nseasons:\n  2026: '123'\n")
+        context = config.league_context(slug, data_dir=tmp_path)
+        sample.generate(context.sample_database, today=date(2026, 11, 14))
+        contexts.append(context)
+    first, second = contexts
+    args = SimpleNamespace(source="sample", delay=0, time_budget=1, full=False)
+    assert refresh.run(first, args) == 0
+    assert refresh.run(second, args) == 0
+    assert json.loads((first.database.parent / "sample-generated" / "meta.json").read_text())["leagueName"] == "one"
+    assert json.loads((second.database.parent / "sample-generated" / "meta.json").read_text())["leagueName"] == "two"
+    assert not first.output.exists() and not first.database.exists()
+
+    # An unsuccessful import may have committed to the staged database. It
+    # must not alter the last published database or generated data.
+    refresh._snapshot(first.sample_database, first.database)
+    first.output.mkdir()
+    (first.output / "marker.txt").write_text("published")
+    (first.output / ".gitkeep").write_text("")
+    before = first.database.read_bytes()
+
+    def failed_import(import_args):
+        conn = db.connect(import_args.db)
+        conn.execute("UPDATE teams SET name = 'unpublished'")
+        conn.commit()
+        conn.close()
+        assert import_args.strict is True
+        return 1
+
+    monkeypatch.setattr(ingest, "run", failed_import)
+    args.source = "api"
+    assert refresh.run(first, args) == 1
+    assert first.database.read_bytes() == before
+    assert (first.output / "marker.txt").read_text() == "published"
+    assert "FAILED source=api" in (first.database.parent / "logs" / "refresh.log").read_text()
+    assert "FAILED" not in (second.database.parent / "logs" / "refresh.log").read_text()
+
+    def successful_import(import_args):
+        conn = db.connect(import_args.db)
+        conn.execute("UPDATE teams SET name = 'updated'")
+        conn.commit()
+        conn.close()
+        return 0
+
+    def generated(_database, output, **_kwargs):
+        output.mkdir(exist_ok=True)
+        (output / "marker.txt").write_text("updated")
+
+    monkeypatch.setattr(ingest, "run", successful_import)
+    monkeypatch.setattr(stats, "build", generated)
+    assert refresh.run(first, args) == 0
+    assert (first.output / "marker.txt").read_text() == "updated"
+    assert (first.output / ".gitkeep").exists()
+    with db.connect(first.database) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM teams WHERE name != 'updated'").fetchone()[0] == 0
+
+    published = first.database.read_bytes()
+    def failed_statistics(*_args, **_kwargs):
+        raise RuntimeError("generation failed")
+    monkeypatch.setattr(stats, "build", failed_statistics)
+    assert refresh.run(first, args) == 1
+    assert first.database.read_bytes() == published
+    assert (first.output / "marker.txt").read_text() == "updated"
+    assert "stage=statistics" in (first.database.parent / "logs" / "refresh.log").read_text()
+
+    monkeypatch.setattr(stats, "build", generated)
+    replace = refresh.os.replace
+    def fail_database_publish(source, destination):
+        if destination == first.database:
+            raise OSError("disk error")
+        return replace(source, destination)
+    monkeypatch.setattr(refresh.os, "replace", fail_database_publish)
+    assert refresh.run(first, args) == 1
+    assert first.database.read_bytes() == published
+    assert (first.output / "marker.txt").read_text() == "updated"
+    assert "stage=publish" in (first.database.parent / "logs" / "refresh.log").read_text()
+
+
+def test_strict_ingest_reports_season_errors_without_changing_legacy_behavior(tmp_path, monkeypatch):
+    class FakeYahoo:
+        def __init__(self, **_kwargs):
+            self.calls = 0
+
+    monkeypatch.setattr(ingest, "Yahoo", FakeYahoo)
+    monkeypatch.setattr(ingest, "discover_chain", lambda *_args: [("123", "1", {"season": 2026})])
+    def fail_season(*_args):
+        raise RuntimeError("unavailable")
+    monkeypatch.setattr(ingest, "ingest_season", fail_season)
+    args = SimpleNamespace(db=tmp_path / "test.sqlite", league_id="123", delay=0, time_budget=1,
+                           season=None, full=False, strict=True)
+    assert ingest.run(args) == 1
+    args.strict = False
+    assert ingest.run(args) == 0
+
+
 def test_optimal_lineup_uses_flex_and_ignores_ir():
     slots = ["QB", "RB", "WR", "W/R/T"]
     players = [

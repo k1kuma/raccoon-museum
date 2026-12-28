@@ -103,8 +103,18 @@ multi-tenant website, and is not automatically published.
 `ingest` and `scrape` also accept `--league example`; only use Yahoo data after confirming that
 your API agreement permits the intended use. Named leagues do not load the original league's
 `.env`: supply the appropriate Yahoo credentials in the process environment. Credential storage,
-commissioner authorization and independent refresh jobs are not yet implemented. Explicit `--db`
+commissioner authorization and automated per-league scheduling are not yet implemented. Explicit `--db`
 or `--out` overrides can bypass the default path isolation and should be used carefully.
+
+To run an independent staged refresh for a configured league, use
+`python -m museum refresh --league example`. It uses the Yahoo API, stages the database and
+statistics, and promotes them only after both steps succeed. Run with `--source sample` after
+creating sample data to exercise the refresh without Yahoo; this writes to `sample-generated/`
+and never replaces real data. Each league has its own `logs/refresh.log` with start, success and
+failure summaries. A local lock prevents concurrent refresh commands for the same league on the
+same machine. These commands are manual; the existing GitHub workflow is unchanged and does not
+share that local lock, so avoid running them against the same files at the same time. The new
+command does not invoke the existing browser-scrape fallback.
 
 The production workflows authenticate with Yahoo OAuth using three Actions secrets: `YAHOO_CLIENT_ID`, `YAHOO_CLIENT_SECRET`, and `YAHOO_REFRESH_TOKEN`.
 
