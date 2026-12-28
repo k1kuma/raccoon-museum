@@ -75,6 +75,37 @@ Stats default to the regular season. That includes the Basement, standings, stre
 
 ## One-time setup (what you need to do)
 
+### League configuration and isolated data
+
+The existing museum uses the `raccoons` league by default. Its name, Yahoo league ID and
+season IDs are in [`data/leagues/raccoons/league.yaml`](data/leagues/raccoons/league.yaml).
+Its existing database (`data/league.sqlite`), manager mapping, live snapshot, logos and site
+JSON paths remain unchanged, so the current workflows continue to work.
+
+For local development of another league, create `data/leagues/<slug>/league.yaml` with a
+`name`, numeric `league_id`, and a `seasons` mapping of year to Yahoo league ID. Slugs use
+lowercase letters, numbers and hyphens. For example:
+
+```yaml
+name: Example League
+league_id: '123456'
+seasons:
+  2026: '123456'
+```
+
+Use `python -m museum sample --league example` followed by `python -m museum stats --league example`
+to try the isolated pipeline with sample data. The league's database, optional manager mapping
+(`managers.yaml`), live snapshot, generated JSON and logos stay under `data/leagues/example/`.
+Additional league directories are gitignored because they may contain private league data. The
+default Astro site and workflows still serve only the existing league; isolated output is not a
+multi-tenant website, and is not automatically published.
+
+`ingest` and `scrape` also accept `--league example`; only use Yahoo data after confirming that
+your API agreement permits the intended use. Named leagues do not load the original league's
+`.env`: supply the appropriate Yahoo credentials in the process environment. Credential storage,
+commissioner authorization and independent refresh jobs are not yet implemented. Explicit `--db`
+or `--out` overrides can bypass the default path isolation and should be used carefully.
+
 The production workflows authenticate with Yahoo OAuth using three Actions secrets: `YAHOO_CLIENT_ID`, `YAHOO_CLIENT_SECRET`, and `YAHOO_REFRESH_TOKEN`.
 
 ### 1. Get a Yahoo refresh token (about 2 minutes, on your computer)

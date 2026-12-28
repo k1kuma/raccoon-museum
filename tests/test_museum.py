@@ -5,6 +5,70 @@ from types import SimpleNamespace
 from museum import db, ingest, lineup, preview, sample, stats
 
 
+def test_named_leagues_isolate_databases_and_generated_output(tmp_path):
+    from museum import config
+
+    contexts = []
+    for slug, name, league_id in [("one", "First League", "101"), ("two", "Second League", "202")]:
+        folder = tmp_path / "leagues" / slug
+        folder.mkdir(parents=True)
+        (folder / "league.yaml").write_text(f"name: {name}\nleague_id: '{league_id}'\nseasons:\n  2026: '{league_id}'\n")
+        ctx = config.league_context(slug, data_dir=tmp_path)
+        contexts.append(ctx)
+        sample.generate(ctx.sample_database, today=date(2026, 11, 14))
+        stats.build(ctx.sample_database, ctx.output, league=ctx)
+
+    first, second = contexts
+    assert first.database != second.database and first.logos != second.logos and first.live != second.live
+    assert first.output != second.output and first.managers != second.managers
+    assert json.loads((first.output / "meta.json").read_text())["leagueName"] == "First League"
+    assert json.loads((second.output / "meta.json").read_text())["leagueName"] == "Second League"
+    assert json.loads((second.output / "meta.json").read_text())["leagueUrl"].endswith("/202")
+    assert not (tmp_path / "league.sqlite").exists()
+
+
+def test_league_context_rejects_unknown_and_unsafe_slugs(tmp_path):
+    import pytest
+    from museum import config
+
+    for slug in ("../raccoons", "Unknown", "missing"):
+        with pytest.raises(ValueError):
+            config.league_context(slug, data_dir=tmp_path)
+
+
+def test_named_league_cli_uses_its_own_paths_and_skips_legacy_dotenv(tmp_path, monkeypatch):
+    import pytest
+    from museum import __main__, config
+
+    folder = tmp_path / "leagues" / "other"
+    folder.mkdir(parents=True)
+    (folder / "league.yaml").write_text("name: Other\nleague_id: '202'\nseasons:\n  2026: '202'\n")
+    context = config.league_context("other", data_dir=tmp_path)
+    monkeypatch.setattr(config, "league_context", lambda slug: context)
+    monkeypatch.setattr(config, "load_dotenv", lambda: pytest.fail("must not load original league credentials"))
+    monkeypatch.setenv("YAHOO_LEAGUE_ID", "705220")
+    captured = []
+    monkeypatch.setattr(ingest, "run", lambda args: captured.append(args) or 0)
+    assert __main__.main(["ingest", "--league", "other"]) == 0
+    assert captured[0].db == context.database
+    assert captured[0].league_id == "202" and captured[0].live_out == context.live
+
+
+def test_default_league_context_preserves_existing_output(tmp_path):
+    from museum import config
+
+    database = sample.generate(tmp_path / "sample.sqlite", today=date(2026, 11, 14))
+    stats.build(database, tmp_path / "legacy", live_path=tmp_path / "missing.json")
+    stats.build(database, tmp_path / "context", live_path=tmp_path / "missing.json", league=config.DEFAULT_LEAGUE)
+    for path in (tmp_path / "legacy").glob("*.json"):
+        old = json.loads(path.read_text())
+        new = json.loads((tmp_path / "context" / path.name).read_text())
+        if path.name == "meta.json":
+            old.pop("generatedAt")
+            new.pop("generatedAt")
+        assert old == new, path.name
+
+
 def test_optimal_lineup_uses_flex_and_ignores_ir():
     slots = ["QB", "RB", "WR", "W/R/T"]
     players = [

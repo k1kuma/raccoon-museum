@@ -500,8 +500,10 @@ def parse_seasons(spec: str) -> dict[int, str]:
 
 
 class SeasonScraper:
-    def __init__(self, f: Fetcher, conn, season: int, lid: str, current: bool, full: bool):
+    def __init__(self, f: Fetcher, conn, season: int, lid: str, current: bool, full: bool,
+                 league_name: str | None = None):
         self.f, self.conn, self.season, self.lid, self.full = f, conn, season, lid, full
+        self.league_name = league_name or config.LEAGUE_NAME
         self.prefix = f"/f1/{lid}" if current else f"/{season}/f1/{lid}"
         self.current = current
 
@@ -542,7 +544,7 @@ class SeasonScraper:
         finished = last_completed >= end
         db.upsert(conn, "seasons", {
             "season": s, "league_key": f"{s}.l.{self.lid}", "league_id": self.lid, "game_id": None,
-            "name": settings.get("name") or config.LEAGUE_NAME, "num_teams": num_teams, "start_week": start,
+            "name": settings.get("name") or self.league_name, "num_teams": num_teams, "start_week": start,
             "end_week": end, "playoff_start_week": po_start, "num_playoff_teams": settings.get("num_playoff_teams"),
             "current_week": min(cur, end), "last_completed_week": max(last_completed, start - 1),
             "is_finished": int(finished), "roster_positions": json.dumps(settings["roster_positions"]),
@@ -924,7 +926,8 @@ def run(args) -> int:
             if args.season and season not in args.season:
                 continue
             try:
-                SeasonScraper(f, conn, season, seasons[season], seasons[season] == current_lid, args.full).run()
+                SeasonScraper(f, conn, season, seasons[season], seasons[season] == current_lid, args.full,
+                              getattr(args, "league_name", None)).run()
             except (CookiesExpired, TimeoutError):
                 raise
             except Exception:  # noqa: BLE001 - one bad season shouldn't sink the run
@@ -937,7 +940,7 @@ def run(args) -> int:
         log.error("%s", exc)
         status = EXIT_COOKIES
     backfill_positions(conn)
-    download_logos(conn)
+    download_logos(conn, getattr(args, "logos_dir", None))
     if conn.execute("SELECT COUNT(*) FROM teams").fetchone()[0]:
         db.set_meta(conn, "is_sample", "0")
         db.set_meta(conn, "last_ingest", datetime.now(timezone.utc).isoformat())

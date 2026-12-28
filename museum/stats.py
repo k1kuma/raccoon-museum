@@ -76,8 +76,10 @@ def carry_share(player_points: dict[str, float]) -> dict:
 
 
 class Museum:
-    def __init__(self, conn: sqlite3.Connection, manager_config: dict, logos_dir: Path | None = None):
+    def __init__(self, conn: sqlite3.Connection, manager_config: dict, logos_dir: Path | None = None,
+                 league: config.LeagueContext | None = None):
         self.conn = conn
+        self.league = league
         q = lambda sql: [dict(r) for r in conn.execute(sql).fetchall()]  # noqa: E731
         self.seasons = {r["season"]: r for r in q("SELECT * FROM seasons ORDER BY season")}
         self.teams = {r["team_key"]: r for r in q("SELECT * FROM teams")}
@@ -1657,7 +1659,8 @@ class Museum:
         lobby["previews"] = matchup_previews(self, live if lobby["live"] else None)
         latest_season = self.seasons.get(self.latest["season"], {})
         meta = {
-            "leagueName": config.LEAGUE_NAME, "leagueUrl": config.LEAGUE_URL, "isSample": self.is_sample,
+            "leagueName": self.league.name if self.league else config.LEAGUE_NAME,
+            "leagueUrl": self.league.url if self.league else config.LEAGUE_URL, "isSample": self.is_sample,
             "latest": self.latest, "latestFinished": bool(latest_season.get("is_finished")),
             "generatedAt": datetime.now(timezone.utc).isoformat(timespec="minutes"),
             "liveUpdatedAt": lobby["live"]["updatedAt"] if lobby["live"] else None,
@@ -1696,8 +1699,9 @@ class Museum:
         return g
 
 
-def build(db_path: Path, out_dir: Path, live_path: Path | None = None) -> None:
-    live_path = live_path or config.LIVE_JSON
+def build(db_path: Path, out_dir: Path, live_path: Path | None = None,
+          league: config.LeagueContext | None = None) -> None:
+    live_path = live_path or (league.live if league else config.LIVE_JSON)
     live = None
     if live_path.exists():
         try:
@@ -1706,8 +1710,9 @@ def build(db_path: Path, out_dir: Path, live_path: Path | None = None) -> None:
             live = None
     conn = db.connect(db_path)
     is_sample = db.get_meta(conn, "is_sample") == "1"
-    cfg_path = config.DATA_DIR / ("sample_managers.yaml" if is_sample else "managers.yaml")
-    museum = Museum(conn, load_config(cfg_path))
+    cfg_path = ((league.sample_managers if is_sample else league.managers) if league else
+                config.DATA_DIR / ("sample_managers.yaml" if is_sample else "managers.yaml"))
+    museum = Museum(conn, load_config(cfg_path), logos_dir=league.logos if league else None, league=league)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, payload in museum.build(live).items():
         (out_dir / f"{name}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))

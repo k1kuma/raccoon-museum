@@ -12,6 +12,11 @@ __pycache__/
 # generated
 data/sample.sqlite
 data/live.json
+# Additional leagues may contain private data. Only the existing league's configuration is tracked.
+data/leagues/*
+!data/leagues/raccoons/
+data/leagues/raccoons/*
+!data/leagues/raccoons/league.yaml
 site/src/data/*.json
 site/node_modules/
 site/dist/
