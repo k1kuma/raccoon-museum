@@ -31,7 +31,7 @@ jobs:
       HAS_YAHOO_TOKEN: ${{ secrets.YAHOO_REFRESH_TOKEN != '' }}
       HAS_YAHOO_COOKIES: ${{ secrets.YAHOO_COOKIES != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v6
         with:
