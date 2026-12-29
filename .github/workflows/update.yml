@@ -136,7 +136,7 @@ jobs:
       - name: Generate museum data
         run: python -m museum stats
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm

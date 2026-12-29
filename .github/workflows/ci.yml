@@ -26,7 +26,7 @@ jobs:
         run: |
           python -m museum sample --db "$RUNNER_TEMP/sample.sqlite"
           python -m museum stats --db "$RUNNER_TEMP/sample.sqlite" --out site/src/data
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
