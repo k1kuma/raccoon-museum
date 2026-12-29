@@ -94,7 +94,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No data changes."
           else
-            git commit -m "Update league data ($(date -u +%Y-%m-%d))"
+            git commit --author="Matt Kikuchi <mattkikuchi@hotmail.com>" -m "Update league data ($(date -u +%Y-%m-%d))"
             git pull --rebase -X theirs origin main
             git push origin HEAD:main
           fi
