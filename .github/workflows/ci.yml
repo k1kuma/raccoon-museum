@@ -27,3 +27,27 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - working-directory: site
         run: npm ci && npm run build
+
+  service-prototype:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: museum_test_demo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d museum_test_demo"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      MUSEUM_SERVICE_TEST_DSN: postgresql://postgres:postgres@localhost:5432/museum_test_demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests/test_service.py

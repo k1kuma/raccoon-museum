@@ -22,6 +22,8 @@ Entries from the latest week get a **New this week** badge.
 
 For coding agents, see [`AGENTS.md`](AGENTS.md) for repository guidance and [`docs/agent-prompts.md`](docs/agent-prompts.md) for optional task templates.
 
+For the separate, sample-only multi-league service experiment, see [`docs/multi-league-prototype.md`](docs/multi-league-prototype.md).
+
 ## How it works
 
 ```
