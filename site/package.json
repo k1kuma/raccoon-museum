@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "test": "node --test test/*.test.mjs",
     "build": "astro build",
     "preview": "astro preview"
   },

@@ -69,8 +69,8 @@ const sortedManagers = [...meta.managers].sort((a, b) => a.name.localeCompare(b.
           <span class="menu-icon" aria-hidden="true"></span><span class="sr">Menu</span>
         </button>
         <label class="whoami">
-          <span>Who are you?</span>
-          <select id="whoami" aria-label="Highlight your team">
+          <span>Visiting as</span>
+          <select id="whoami" aria-label="Visiting as" title="Remember your display preference on this device. Choose Just visiting to clear it.">
             <option value="">Just visiting</option>
             {sortedManagers.map((m) => <option value={m.id}>{m.name}</option>)}
           </select>
@@ -103,6 +103,7 @@ const sortedManagers = [...meta.managers].sort((a, b) => a.name.localeCompare(b.
     </footer>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script>
+      import { visitorPreference } from "../lib/visitor-preference.mjs";
       const header = document.querySelector('.site-header');
       const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
       toggle?.addEventListener('click', () => {
@@ -117,7 +118,6 @@ const sortedManagers = [...meta.managers].sort((a, b) => a.name.localeCompare(b.
         if (e.key === 'Escape' && header?.classList.contains('nav-open')) toggle?.click();
       });
 
-      const KEY = 'ffm-me';
       const select = document.getElementById('whoami') as HTMLSelectElement | null;
       function applyMe(id: string) {
         document.body.dataset.me = id;
@@ -128,13 +128,12 @@ const sortedManagers = [...meta.managers].sort((a, b) => a.name.localeCompare(b.
           el.classList.toggle('is-me', !!id && (el.dataset.pair || '').split('--').includes(id));
         });
       }
-      let stored = '';
-      try { stored = localStorage.getItem(KEY) || ''; } catch {}
+      const preference = visitorPreference();
+      const stored = select ? preference.read([...select.options].map((o) => o.value)) : '';
       if (select) {
-        if (stored && [...select.options].some((o) => o.value === stored)) select.value = stored;
-        else stored = '';
+        select.value = stored;
         select.addEventListener('change', () => {
-          try { localStorage.setItem(KEY, select.value); } catch {}
+          preference.write(select.value);
           applyMe(select.value);
         });
       }

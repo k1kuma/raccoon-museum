@@ -56,7 +56,7 @@ jobs:
           retryable=true
           while IFS= read -r step; do
             case "$step" in
-              "Set up job"|"Run actions/checkout@v4"|"Run actions/setup-python@v5"|"Run actions/setup-node@v4"|"Run actions/configure-pages@v5"|"Run actions/upload-pages-artifact@v3"|"Run actions/deploy-pages@v4") ;;
+              "Set up job"|"Run actions/checkout@"*|"Run actions/setup-python@"*|"Run actions/setup-node@"*|"Run actions/configure-pages@"*|"Run actions/upload-pages-artifact@"*|"Run actions/deploy-pages@"*) ;;
               *) retryable=false ;;
             esac
           done <<< "$failed_steps"

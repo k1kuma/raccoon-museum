@@ -24,6 +24,10 @@ For coding agents, see [`AGENTS.md`](AGENTS.md) for repository guidance and [`do
 
 For the separate, sample-only multi-league service experiment, see [`docs/multi-league-prototype.md`](docs/multi-league-prototype.md).
 
+See the [roadmap](docs/roadmap.md), [data/privacy review](docs/data-privacy.md),
+[local workspace notes](docs/workspace.md), [contribution guidance](CONTRIBUTING.md)
+and [security policy](SECURITY.md).
+
 ## How it works
 
 ```
@@ -256,7 +260,7 @@ museum/            Python package: ingest (yfpy), stats, sample generator, OAuth
 scripts/auth.py    One-time Yahoo OAuth helper
 data/              league.sqlite (committed once ingested), managers.yaml
 site/              Astro site (pages in site/src/pages, team logos in site/public/logos)
-.github/workflows  update.yml (weekly ingest + deploy), live.yml (game-day live scores), nfl-schedule.yml (daily kickoff times), ci.yml (PR checks)
+.github/workflows  update.yml (weekly ingest + deploy), live.yml (game-day live scores), nfl-schedule.yml (daily kickoff times), ci.yml (PR and main-branch checks)
 ```
 
 ### Automatic workflow repair

@@ -27,11 +27,12 @@ const top = Object.entries(rivalries).sort((a: any, b: any) => b[1].totalMeeting
     </ul>
   </section>
   <script>
+    import { visitorPreference } from "../../lib/visitor-preference.mjs";
     const form = document.getElementById('picker') as HTMLFormElement;
     const msg = form.querySelector('.picker-msg') as HTMLElement;
     const keys: string[] = JSON.parse(form.dataset.keys || '[]');
-    const me = (() => { try { return localStorage.getItem('ffm-me') || ''; } catch { return ''; } })();
     const a = form.elements.namedItem('a') as HTMLSelectElement;
+    const me = visitorPreference().read([...a.options].map((o) => o.value));
     if (me && !a.value) a.value = me;
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();

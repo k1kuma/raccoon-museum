@@ -10,6 +10,11 @@ __pycache__/
 .pytest_cache/
 
 # generated
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+!data/league.sqlite
 data/sample.sqlite
 data/live.json
 # Additional leagues may contain private data. Only the existing league's configuration is tracked.
