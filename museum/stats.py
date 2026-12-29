@@ -1060,6 +1060,38 @@ class Museum:
             }
         return out
 
+    def lobby_streaks(self, active_streaks: dict, live: dict | None = None) -> list[dict]:
+        """Show regular-season streaks without tying them to consolation games."""
+        season = self.latest["season"]
+        settings = self.seasons.get(season, {})
+        start, end, count = (settings.get("playoff_start_week"), settings.get("end_week"),
+                             settings.get("num_playoff_teams"))
+        live_week = live.get("week", 0) if live and live.get("season") == season else 0
+        current_week = max(self.latest["week"], live_week)
+        postseason = bool(start and end and start <= current_week <= end)
+        excluded = set()
+        if postseason:
+            for game in (live or {}).get("games", []):
+                if game.get("kind") == "consolation":
+                    excluded.update(game[side]["manager"] for side in ("a", "b"))
+            teams = [team for team in self.teams.values() if team["season"] == season]
+            seeds = [team.get("playoff_seed") for team in teams]
+            # Only infer non-qualifiers from a complete, unambiguous seed list.
+            if (count and seeds and all(isinstance(seed, int) for seed in seeds)
+                    and set(seeds) == set(range(1, len(seeds) + 1))):
+                excluded.update(self.mgr(team["team_key"]) for team in teams if team["playoff_seed"] > count)
+        entries = []
+        for streak in active_streaks.values():
+            if streak["length"] < 2 or streak["end"]["season"] != season or streak["manager"] in excluded:
+                continue
+            entry = self.streak_entry(streak)
+            if postseason:
+                word = "won" if streak["kind"] == "W" else "lost"
+                entry["caption"] = (f"{self.name(streak['manager'])} {word} {streak['length']} straight regular-season "
+                                    f"games from {entry['span']}; the streak resumes next regular season.")
+            entries.append(entry)
+        return sorted(entries, key=lambda entry: -entry["value"])[:8]
+
     # ---------- managers ----------
     def manager_pages(self, bench, drafts, trades, h2h, unlucky_cat, active_streaks, allplay, profile) -> list[dict]:
         pages = []
@@ -1511,9 +1543,7 @@ class Museum:
                                        "segment": c["segment"],
                                        "rank": e["rank"], "caption": e["caption"], "manager": e["manager"]})
         broken.sort(key=lambda b: b["rank"])
-        streaks = [self.streak_entry(s) for s in active_streaks.values()
-                   if s["length"] >= 2 and s["end"]["season"] == L["season"]]
-        streaks.sort(key=lambda e: -e["value"])
+        streaks = self.lobby_streaks(active_streaks)
         # "This week in history": same week number in past seasons.
         history = []
         for r in self.games("all"):
@@ -1537,7 +1567,7 @@ class Museum:
         upcoming_week = L["week"] + 1
         fiercest = sorted([h for h in h2h.values() if h["meetings"] >= 6],
                           key=lambda h: (abs(h["aWins"] - h["bWins"]), -h["meetings"]))[:4]
-        return {"headlines": heads, "recordsBroken": broken[:12], "streaks": streaks[:8],
+        return {"headlines": heads, "recordsBroken": broken[:12], "streaks": streaks,
                 "thisWeekInHistory": on_this_week, "historyWeek": upcoming_week if any(
                     r["week"] == upcoming_week for r in history) else L["week"],
                 "standings": standings, "playoffBracket": self.playoff_bracket(standings), "fiercestRivalries": [
@@ -1654,6 +1684,7 @@ class Museum:
         lobby = self.lobby({"records": records, "shame": shame}, bench, active, h2h)
         lobby["playoffBracket"] = self.playoff_bracket(lobby["standings"], live)
         lobby["live"] = self.live_board(live, lobby["playoffBracket"])
+        lobby["streaks"] = self.lobby_streaks(active, lobby["live"])
         lobby["predictorWindow"] = self.predictor_window()
         lobby["playoffRace"] = self.playoff_race(lobby["standings"], lobby["live"])
         lobby["previews"] = matchup_previews(self, live if lobby["live"] else None)

@@ -427,6 +427,35 @@ def test_live_scoreboard_orders_playoff_placement_and_consolation():
     assert [g["label"] for g in board["games"]] == ["", "3rd place", "5th place"]
 
 
+def test_streak_watch_excludes_toilet_bowl_during_playoffs():
+    teams = {str(i): {"team_key": str(i), "season": 2026, "playoff_seed": i} for i in range(1, 13)}
+    active = {str(i): {"manager": str(i), "kind": "W" if i % 2 else "L", "length": i + 1,
+                       "end": {"season": 2026}} for i in range(1, 13)}
+    museum = SimpleNamespace(latest={"season": 2026, "week": 14}, teams=teams,
+        seasons={2026: {"playoff_start_week": 15, "end_week": 17, "num_playoff_teams": 6}},
+        mgr=lambda key: key, name=lambda manager: manager,
+        streak_entry=lambda streak: {"manager": streak["manager"], "value": streak["length"],
+                                     "span": "Week 12 through Week 14", "caption": "still alive"})
+    regular = stats.Museum.lobby_streaks(museum, active)
+    assert [entry["manager"] for entry in regular] == [str(i) for i in range(12, 4, -1)]
+    live = {"season": 2026, "week": 15, "games": []}
+    postseason = stats.Museum.lobby_streaks(museum, active, live)
+    assert [entry["manager"] for entry in postseason] == [str(i) for i in range(6, 0, -1)]
+    assert all("regular-season" in entry["caption"] and "resumes next regular season" in entry["caption"]
+               for entry in postseason)
+    assert any(entry["manager"] == "5" and "won" in entry["caption"] for entry in postseason)
+    museum.latest["week"] = 16
+    assert [entry["manager"] for entry in stats.Museum.lobby_streaks(museum, active)] == [str(i) for i in range(6, 0, -1)]
+
+    # When seeds are incomplete, filter explicitly identified consolation
+    # games without guessing which other teams qualified.
+    museum.teams["12"]["playoff_seed"] = None
+    live["week"] = 17
+    live["games"] = [{"kind": "consolation", "a": {"manager": "11"}, "b": {"manager": "12"}}]
+    managers = {entry["manager"] for entry in stats.Museum.lobby_streaks(museum, active, live)}
+    assert "11" not in managers and "12" not in managers and "10" in managers
+
+
 def test_benchmarks_and_carry_use_only_final_regular_weeks(tmp_path):
     db_path = sample.generate(tmp_path / "s.sqlite", today=date(2026, 11, 14))
     stats.build(db_path, tmp_path)
