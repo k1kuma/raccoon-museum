@@ -18,6 +18,17 @@ are implemented. See [prototype notes](multi-league-prototype.md), including lim
 - [ ] Once approval and privacy gates are met, evaluate league-member onboarding with
   authorized provider login and accessible league selection; a league ID alone is not
   proof of access. Separate sign-in identity from authorization to read league data.
+- [x] Create a synthetic, pre-provisioned reference archive that bypasses onboarding.
+  See [reference tenant migration](reference-tenant-migration.md) for the migration gates
+  and proposed account/governance model.
+- [x] Validate the isolated historical archive in PostgreSQL and rehearse a read-only
+  synthetic SQLite historical import, with read-back and conflict checks.
+- [x] Extend the synthetic archive to full finalized standings and verify archive-only
+  PostgreSQL row-level read isolation with a restricted role.
+- [x] Add a mock-tested, managed-identity adapter for the standalone sample historical archive
+  and document system design decisions for the portfolio.
+- [ ] Choose a production identity provider and review archive account provisioning,
+  membership management and audited platform administrator exceptions.
 - [ ] Review a limited private historical-museum pilot using approved data, with manual
   onboarding, measured refresh workload and a rollback plan. Keep current museum unchanged.
 - [ ] Refresh the existing [season recap plan](season-recap-plan.md) against the implemented

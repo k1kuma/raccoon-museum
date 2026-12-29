@@ -91,3 +91,42 @@ database name. Without `MUSEUM_SERVICE_TEST_DSN`, these tests are skipped.
 createdb museum_test_demo
 MUSEUM_SERVICE_TEST_DSN='postgresql://localhost/museum_test_demo' .venv/bin/python -m pytest -q tests/test_service.py
 ```
+
+## Pre-provisioned historical reference archive
+
+The Raccoons reference archive is a separate, **fictional** historical fixture. It models
+skipping onboarding: a maintainer provisions it once, assigns an initial owner and can then
+read it immediately without a provider login or refresh job. It is deliberately not a copy
+of the existing museum, does not contain real league records, and cannot invoke the refresh
+worker. The archive uses separate tables and the `/archives` namespace, so the existing
+sample leagues and refresh behavior are unchanged.
+
+In the dedicated demo database, configure a demo-only token mapped to
+`reference-archive-owner` alongside any existing demo tokens, then run:
+
+```sh
+.venv/bin/python -m museum_service.reference_archive
+```
+
+This initializes the schema and creates the archive and owner in one transaction. Repeating
+it does not replace records or restore removed memberships. With the API running locally:
+
+```sh
+curl -H 'Authorization: Bearer YOUR_DEMO_REFERENCE_TOKEN' http://127.0.0.1:8000/archives
+curl -H 'Authorization: Bearer YOUR_DEMO_REFERENCE_TOKEN' http://127.0.0.1:8000/archives/raccoons-reference
+```
+
+Only members may read an archive, and non-members receive 404. No archive creation,
+editing or refresh endpoint is exposed. The response has a versioned payload and contains
+only fictional, finalized season champions and runners-up. The demo token is not a real
+account or a production administrator credential.
+
+See [reference tenant migration](reference-tenant-migration.md) for the historical-only
+migration and future account/governance decisions.
+
+For the separate SQLite-to-PostgreSQL synthetic import rehearsal, see the
+[historical import runbook](reference-tenant-migration.md#historical-import-rehearsal).
+
+The historical archive also supports a version 2 finalized-standings rehearsal and an
+optional [restricted PostgreSQL reader](reference-tenant-migration.md#archive-database-access-boundary).
+Demo credentials and the owner-connection fallback remain local-only.

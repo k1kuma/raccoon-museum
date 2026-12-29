@@ -24,6 +24,8 @@ For coding agents, see [`AGENTS.md`](AGENTS.md) for repository guidance and [`do
 
 For the separate, sample-only multi-league service experiment, see [`docs/multi-league-prototype.md`](docs/multi-league-prototype.md).
 
+For a portfolio-oriented architecture overview and decision records, see [`docs/system-design.md`](docs/system-design.md).
+
 See the [roadmap](docs/roadmap.md), [data/privacy review](docs/data-privacy.md),
 [local workspace notes](docs/workspace.md), [contribution guidance](CONTRIBUTING.md)
 and [security policy](SECURITY.md).
