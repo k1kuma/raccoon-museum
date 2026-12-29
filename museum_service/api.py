@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from psycopg.errors import UniqueViolation
 
 from .database import connect
+from .archive_access import archive_reader
 
 app = FastAPI(title="Museum multi-league demo", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -112,3 +113,27 @@ def request_refresh(slug: str, subject: str = Depends(current_subject)):
                                 (league["id"],)).fetchone()
     except UniqueViolation:
         raise HTTPException(status_code=409, detail="A refresh is already queued or running") from None
+
+
+@app.get("/archives")
+def archives(subject: str = Depends(current_subject)):
+    """List only the pre-provisioned, read-only historical archives visible to a subject."""
+    with archive_reader(subject) as conn:
+        return conn.execute(
+            "SELECT a.slug, a.name, m.role FROM archive_tenants a "
+            "JOIN archive_memberships m ON m.archive_id = a.id "
+            "WHERE m.subject = %s ORDER BY a.slug", (subject,),
+        ).fetchall()
+
+
+@app.get("/archives/{slug}")
+def archive_detail(slug: str, subject: str = Depends(current_subject)):
+    with archive_reader(subject) as conn:
+        archive = conn.execute(
+            "SELECT a.slug, a.name, m.role, a.historical_data AS data, a.provisioned_at "
+            "FROM archive_tenants a JOIN archive_memberships m ON m.archive_id = a.id "
+            "WHERE a.slug = %s AND m.subject = %s", (slug, subject),
+        ).fetchone()
+        if archive is None:
+            raise HTTPException(status_code=404, detail="Archive not found")
+        return archive
