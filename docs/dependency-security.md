@@ -50,6 +50,19 @@ release validation is outstanding. Do not deploy it without that validation.
   maintenance changes are not claimed. Existing Dependabot PR CI is a useful but separate
   signal. Monitor main CI following the push.
 
+## Historical frontend release check
+
+The merged lockfile has now passed the historical-only frontend build and HTTP smoke test
+(`site/test/historical-frontend.test.mjs`). It copies the real Champions and Archives page
+templates into a temporary Astro project, provides fictional finalized standings, and removes
+the live component and unrelated navigation from the temporary layout only. It does not
+rewrite the real site or generate real league records. All four historical routes return
+HTTP 200 with expected content and an unknown route returns 404. All eight Node tests pass
+(including visitor preferences and the separate prerender regression). A fresh local npm
+audit reports 0 critical, 2 high and 7 moderate package-level findings. GitHub still reports
+27 open alerts against the deployed lockfile. This is not an end-to-end browser test or
+validation of every route in the existing application.
+
 ## Remaining work
 
 | Priority | Original alerts | Status |
