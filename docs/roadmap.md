@@ -38,7 +38,10 @@ are implemented. See [prototype notes](multi-league-prototype.md), including lim
 - [ ] Maintain the read-only weekly health review. Add narrowly scoped dependency and
   accessibility reviews only where useful; do not duplicate production schedules.
 - [x] Enable Dependabot vulnerability alerts, security updates and default CodeQL analysis.
-- [ ] Review initial scan findings and dependency update PRs.
+- [x] Review initial Dependabot scan findings and dependency update PRs.
+- [x] Prepare conservative dependency maintenance and mitigate the unused native image path.
+- [ ] Validate the isolated major-framework security upgrade; track remaining parser
+  advisories and confirm GitHub alert closure. See [dependency security review](dependency-security.md).
 - [ ] Decide on repository license after maintainer review.
 
 ## Architecture guardrails
