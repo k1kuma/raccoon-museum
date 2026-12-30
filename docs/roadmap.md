@@ -40,7 +40,8 @@ are implemented. See [prototype notes](multi-league-prototype.md), including lim
 - [x] Enable Dependabot vulnerability alerts, security updates and default CodeQL analysis.
 - [x] Review initial Dependabot scan findings and dependency update PRs.
 - [x] Prepare conservative dependency maintenance and mitigate the unused native image path.
-- [ ] Validate the isolated major-framework security upgrade; track remaining parser
+- [x] Merge the major-framework security upgrade locally.
+- [ ] Validate the merged framework upgrade before deployment; track remaining parser
   advisories and confirm GitHub alert closure. See [dependency security review](dependency-security.md).
 - [ ] Decide on repository license after maintainer review.
 
