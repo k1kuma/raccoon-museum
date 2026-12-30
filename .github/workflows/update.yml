@@ -31,9 +31,9 @@ jobs:
       HAS_YAHOO_TOKEN: ${{ secrets.YAHOO_REFRESH_TOKEN != '' }}
       HAS_YAHOO_COOKIES: ${{ secrets.YAHOO_COOKIES != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -136,7 +136,7 @@ jobs:
       - name: Generate museum data
         run: python -m museum stats
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
