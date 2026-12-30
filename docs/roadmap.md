@@ -7,6 +7,8 @@ are implemented. See [prototype notes](multi-league-prototype.md), including lim
 
 ## P3 — outstanding plans
 
+- [x] Add a local synthetic league picker and shared sport/scoring identifiers. See the
+  [sport and scoring plan](sport-scoring-plan.md) for the remaining cross-sport work.
 - [ ] Confirm Yahoo's multi-league authorization, historical retention, attribution and
   permitted distribution; owner has contacted Yahoo and is awaiting an answer. Keep
   other leagues sample-only in the meantime.

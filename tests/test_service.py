@@ -95,6 +95,40 @@ def test_sample_onboarding_creates_owned_league_and_queues_first_refresh(demo):
     assert demo.get("/leagues/sample-new/snapshot", headers=two).status_code == 404
 
 
+def test_demo_selection_and_format_guards(demo):
+    one = {"Authorization": "Bearer sample-token-one-1234567890"}
+    two = {"Authorization": "Bearer sample-token-two-1234567890"}
+    page = demo.get("/demo/onboarding")
+    assert page.status_code == 200 and "fictional leagues" in page.text
+    assert demo.post("/demo/leagues", json={"slug": "more", "name": "More sample"}, headers=one).status_code == 201
+    leagues = demo.get("/leagues", headers=one).json()
+    assert [league["slug"] for league in leagues] == ["demo-one", "more"]
+    assert all((league["sport"], league["scoring_type"]) == ("football", "head_to_head_points") for league in leagues)
+    assert demo.get("/leagues/more", headers=one).json()["sport"] == "football"
+    assert demo.get("/leagues/more", headers=two).status_code == 404
+    for sport, scoring in (("basketball", "head_to_head_points"), ("football", "rotisserie"), ("cricket", "head_to_head_points")):
+        response = demo.post("/demo/leagues", json={"slug": "unsupported", "name": "Unsupported", "sport": sport,
+                                                    "scoring_type": scoring}, headers=one)
+        assert response.status_code == 422
+    with database.connect() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM leagues WHERE slug = 'unsupported'").fetchone()["n"] == 0
+        conn.execute("UPDATE leagues SET sport = 'basketball' WHERE slug = 'more'")
+    assert worker.process_one()
+    assert demo.get("/leagues/more/jobs", headers=one).json()[0]["status"] == "failed"
+    assert demo.get("/leagues/more/snapshot", headers=one).status_code == 404
+
+
+def test_existing_demo_leagues_gain_football_defaults(demo):
+    with database.connect() as conn:
+        conn.execute("ALTER TABLE leagues DROP COLUMN sport, DROP COLUMN scoring_type")
+    database.initialize()
+    database.initialize()
+    one = {"Authorization": "Bearer sample-token-one-1234567890"}
+    league = demo.get("/leagues/demo-one", headers=one).json()
+    assert league == {"slug": "demo-one", "name": "Demo League One", "sport": "football",
+                      "scoring_type": "head_to_head_points"}
+
+
 def test_refuses_database_without_demo_suffix(demo, monkeypatch):
     dsn = os.environ["MUSEUM_SERVICE_TEST_DSN"]
     monkeypatch.setenv("MUSEUM_SERVICE_DATABASE_URL", make_conninfo(dsn, dbname="postgres"))

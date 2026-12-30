@@ -1,8 +1,13 @@
 CREATE TABLE IF NOT EXISTS leagues (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     slug TEXT NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-    name TEXT NOT NULL
+    name TEXT NOT NULL,
+    sport TEXT NOT NULL DEFAULT 'football',
+    scoring_type TEXT NOT NULL DEFAULT 'head_to_head_points'
 );
+-- Upgrade existing synthetic demo databases without changing their football data.
+ALTER TABLE leagues ADD COLUMN IF NOT EXISTS sport TEXT NOT NULL DEFAULT 'football';
+ALTER TABLE leagues ADD COLUMN IF NOT EXISTS scoring_type TEXT NOT NULL DEFAULT 'head_to_head_points';
 CREATE TABLE IF NOT EXISTS memberships (
     subject TEXT NOT NULL,
     league_id BIGINT NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,

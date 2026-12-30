@@ -12,11 +12,12 @@ from psycopg.types.json import Jsonb
 from museum import sample, stats
 from museum.config import LeagueContext
 from .database import connect
+from .sports import supports_demo_build
 
 
 def claim_job():
     with connect() as conn:
-        job = conn.execute("SELECT j.id, j.league_id, l.slug, l.name FROM refresh_jobs j "
+        job = conn.execute("SELECT j.id, j.league_id, l.slug, l.name, l.sport, l.scoring_type FROM refresh_jobs j "
                            "JOIN leagues l ON l.id = j.league_id WHERE j.status = 'queued' "
                            "ORDER BY j.id FOR UPDATE OF j SKIP LOCKED LIMIT 1").fetchone()
         if job:
@@ -26,6 +27,8 @@ def claim_job():
 
 def generate_sample(job: dict) -> dict:
     """Build a synthetic museum in a temporary directory, with no Yahoo access."""
+    if not supports_demo_build(job["sport"], job["scoring_type"]):
+        raise ValueError("Unsupported demo sport and scoring combination")
     with tempfile.TemporaryDirectory(prefix="museum-service-demo-") as temp:
         root = Path(temp)
         database = root / "sample.sqlite"

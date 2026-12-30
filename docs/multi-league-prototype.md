@@ -49,6 +49,12 @@ Start the API and worker in separate terminals, with the same database environme
 .venv/bin/python -m museum_service.worker
 ```
 
+Open [the local sample onboarding](http://127.0.0.1:8000/demo/onboarding), enter one of
+the demo tokens above, and select an accessible fictional league. You can create a second
+sample league to exercise the picker. Its first build is queued for the worker. The token
+is held only in the page's memory and is not Yahoo authentication. Only football with
+head-to-head points can be built; see the [sport and scoring plan](sport-scoring-plan.md).
+
 For example, list the first owner's league and queue a sample refresh:
 
 ```sh
@@ -77,7 +83,7 @@ the intended flow is Yahoo OAuth authorization followed by a selection from acce
 a league ID could be an optional lookup, subject to Yahoo approval and access checks.
 
 This prototype does not yet recover a `running` job if a worker is killed, nor does it have a
-distributed scheduler, live scores, a web UI, or a real Yahoo import. A production implementation
+distributed scheduler, live scores, a production web UI, or a real Yahoo import. A production implementation
 needs worker leases/retries, stronger database-enforced tenant isolation, and end-to-end security
 review. Membership checks here are application-level demonstration checks, not a security audit.
 

@@ -4,13 +4,16 @@ from __future__ import annotations
 import json
 import os
 import secrets
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from psycopg.errors import UniqueViolation
 
 from .database import connect
 from .archive_access import archive_reader
+from .sports import ScoringType, Sport, supports_demo_build
 
 app = FastAPI(title="Museum multi-league demo", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -20,6 +23,8 @@ class DemoLeagueRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     slug: str = Field(min_length=1, max_length=48, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     name: str = Field(min_length=1, max_length=80)
+    sport: Sport = Sport.FOOTBALL
+    scoring_type: ScoringType = ScoringType.HEAD_TO_HEAD_POINTS
 
     @field_validator("name")
     @classmethod
@@ -50,7 +55,7 @@ def current_subject(authorization: str | None = Header(default=None)) -> str:
 
 
 def visible_league(conn, slug: str, subject: str):
-    league = conn.execute("SELECT l.id, l.slug, l.name FROM leagues l JOIN memberships m ON m.league_id = l.id "
+    league = conn.execute("SELECT l.id, l.slug, l.name, l.sport, l.scoring_type FROM leagues l JOIN memberships m ON m.league_id = l.id "
                           "WHERE l.slug = %s AND m.subject = %s", (slug, subject)).fetchone()
     if not league:
         raise HTTPException(status_code=404, detail="League not found")
@@ -60,17 +65,19 @@ def visible_league(conn, slug: str, subject: str):
 @app.get("/leagues")
 def leagues(subject: str = Depends(current_subject)):
     with connect() as conn:
-        return conn.execute("SELECT l.slug, l.name FROM leagues l JOIN memberships m ON m.league_id = l.id "
+        return conn.execute("SELECT l.slug, l.name, l.sport, l.scoring_type FROM leagues l JOIN memberships m ON m.league_id = l.id "
                             "WHERE m.subject = %s ORDER BY l.slug", (subject,)).fetchall()
 
 
 @app.post("/demo/leagues", status_code=201)
 def create_demo_league(data: DemoLeagueRequest, subject: str = Depends(current_subject)):
     """Create a sample museum and queue its first build as one transaction."""
+    if not supports_demo_build(data.sport, data.scoring_type):
+        raise HTTPException(status_code=422, detail="This sport and scoring combination is not supported in the demo yet")
     try:
         with connect() as conn:
-            league = conn.execute("INSERT INTO leagues (slug, name) VALUES (%s, %s) RETURNING id, slug, name",
-                                  (data.slug, data.name)).fetchone()
+            league = conn.execute("INSERT INTO leagues (slug, name, sport, scoring_type) VALUES (%s, %s, %s, %s) RETURNING id, slug, name",
+                                  (data.slug, data.name, data.sport.value, data.scoring_type.value)).fetchone()
             conn.execute("INSERT INTO memberships (subject, league_id) VALUES (%s, %s)", (subject, league["id"]))
             job = conn.execute("INSERT INTO refresh_jobs (league_id) VALUES (%s) RETURNING id, status",
                                (league["id"],)).fetchone()
@@ -83,7 +90,13 @@ def create_demo_league(data: DemoLeagueRequest, subject: str = Depends(current_s
 def league_detail(slug: str, subject: str = Depends(current_subject)):
     with connect() as conn:
         league = visible_league(conn, slug, subject)
-        return {"slug": league["slug"], "name": league["name"]}
+        return {key: league[key] for key in ("slug", "name", "sport", "scoring_type")}
+
+
+@app.get("/demo/onboarding", include_in_schema=False)
+def demo_onboarding():
+    """Local synthetic onboarding; this does not connect to Yahoo."""
+    return FileResponse(Path(__file__).with_name("onboarding.html"), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/leagues/{slug}/snapshot")
