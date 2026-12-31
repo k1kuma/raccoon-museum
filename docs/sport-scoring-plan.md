@@ -2,9 +2,12 @@
 
 The first shared vocabulary lives in `museum_service/sports.py`, and the synthetic league
 record stores a sport and scoring type independently. These are internal identifiers, not
-Yahoo game IDs. Only football with head-to-head points has a synthetic build today. Existing
-demo leagues default to that combination; the current Raccoons site and data are untouched.
-Other enum values are planning vocabulary, not an assertion that a Yahoo format is supported.
+Yahoo game IDs. Football has its existing synthetic build; basketball has a small, fictional
+head-to-head points example with standings, completed sample history and records, not a full
+museum or provider implementation. Existing demo leagues default to football; the current
+Raccoons site and data are untouched. Invented
+head-to-head category and rotisserie examples now exercise basketball, baseball and hockey;
+their category definitions and results are fictional, not Yahoo compatibility claims.
 
 ## Onboarding
 
@@ -44,7 +47,7 @@ Identify duplicate connections and define how multiple members administer the sa
 2. Collect authorized, representative provider fixtures and document actual basketball,
    baseball and hockey formats and history availability. Design the versioned model and
    migrations against those fixtures, including football regression and unknown-format cases.
-3. Implement a second sport and one explicitly supported scoring format end to end, with
+3. Extend the basketball standings example to a second sport and one explicitly supported scoring format end to end, with
    independent schedules, historical imports, feature gates, and cross-league access tests.
    Expand one scoring format at a time; validate results with league members before enabling it.
 4. Add category and rotisserie calculations with sport-specific fixtures and edge cases; then

@@ -9,6 +9,7 @@ import argparse
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from collections.abc import Callable
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -21,7 +22,8 @@ IMPORT_NAME = "Raccoons Reference Migration (Sample)"
 IMPORT_V2_SLUG = "raccoons-reference-import-v2"
 
 
-def extract_sample_history(source: Path, *, schema_version: int = 1) -> dict:
+def extract_sample_history(source: Path, *, schema_version: int = 1,
+                           progress: Callable[[int, int], None] | None = None) -> dict:
     """Project a sample database onto the versioned, finalized archive contract.
 
     A missing or inconsistent finalized season fails the complete import rather than
@@ -60,6 +62,8 @@ def extract_sample_history(source: Path, *, schema_version: int = 1) -> dict:
             if schema_version == 2:
                 record["standings"] = [{"rank": rank, "team": name} for rank, name in ranks]
             history.append(record)
+            if progress is not None:
+                progress(len(history), len(seasons))
     return {"schemaVersion": schema_version, "isSample": True, "seasons": history}
 
 
@@ -103,9 +107,13 @@ def main() -> None:
     parser.add_argument("--apply", action="store_true", help="Write to dedicated demo PostgreSQL database")
     parser.add_argument("--schema-version", type=int, choices=(1, 2), default=1,
                         help="1: podium only; 2: complete final standings")
+    parser.add_argument("--progress", action="store_true", help="Show finalized sample seasons validated")
     args = parser.parse_args()
     try:
-        history = extract_sample_history(args.source, schema_version=args.schema_version)
+        def report(done: int, total: int) -> None:
+            print(f"Validated {done}/{total} sample seasons (not yet imported).")
+        history = extract_sample_history(args.source, schema_version=args.schema_version,
+                                         progress=report if args.progress else None)
         if not args.apply:
             print(f"Validated {len(history['seasons'])} finalized sample seasons; no database writes.")
             return

@@ -16,5 +16,8 @@ class ScoringType(str, Enum):
 
 
 def supports_demo_build(sport: str, scoring_type: str) -> bool:
-    """Only this combination has a synthetic statistics implementation today."""
-    return sport == Sport.FOOTBALL and scoring_type == ScoringType.HEAD_TO_HEAD_POINTS
+    """Return whether the local service has a fictional example for this format."""
+    if scoring_type == ScoringType.HEAD_TO_HEAD_POINTS:
+        return sport in (Sport.FOOTBALL, Sport.BASKETBALL)
+    return sport in (Sport.BASKETBALL, Sport.BASEBALL, Sport.HOCKEY) and scoring_type in (
+        ScoringType.HEAD_TO_HEAD_CATEGORIES, ScoringType.ROTISSERIE)

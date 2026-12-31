@@ -37,6 +37,12 @@ def test_extract_only_finalized_historical_podiums(source):
     assert hashlib.sha256(source.read_bytes()).hexdigest() == original
 
 
+def test_progress_reports_validated_sample_seasons(source):
+    progress = []
+    extract_sample_history(source, schema_version=2, progress=lambda done, total: progress.append((done, total)))
+    assert progress == [(1, 2), (2, 2)]
+
+
 @pytest.mark.parametrize("sql", [
     "UPDATE meta SET value = '0' WHERE key = 'is_sample'",
     "DELETE FROM meta WHERE key = 'is_sample'",

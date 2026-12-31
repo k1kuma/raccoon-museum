@@ -31,6 +31,10 @@ synthetic data, and introduce identity and tenant boundaries before a private pi
 | Versioned historical migration and full final-season standings | Locally verified using synthetic data |
 | Archive-only PostgreSQL row-level read isolation | Verified with a restricted disposable role |
 | Managed identity adapter and separate read-only archive API | Implemented; mock-provider tested |
+| League selection and fictional multi-sport scoring examples | Local sample prototype only |
+| League membership, restricted reads and existing-league writes | RLS-tested locally; provisioning and worker writes remain privileged |
+| Managed identity scopes for sample league reads and refresh requests | Separate sample API; mock-provider tested |
+| Leased worker recovery and synthetic PostgreSQL backup/restore | Locally tested; no production recovery guarantees |
 | Real identity-provider connection, actual legacy data import, tenant administration | Not implemented/deployed |
 
 ## Architecture
@@ -69,6 +73,28 @@ flowchart LR
 The diagram shows the target identity connection; its provider is not yet configured. The
 archive API mounts only historical read routes. It is intentionally separate from onboarding,
 refresh processing, and unrelated capabilities in the original museum and demo service.
+
+### Multi-league demo — local synthetic service
+
+```mermaid
+flowchart LR
+    A[Demo user or mock identity] --> B[Sample league API]
+    B --> C[Restricted reader and writer roles]
+    C --> D[(Demo PostgreSQL: leagues, memberships, jobs, snapshots)]
+    E[Privileged sample provisioning and worker] --> D
+    E --> F[Fictional sport and scoring fixtures]
+    G[Disposable backup and restore rehearsal] -.-> D
+```
+
+This is an isolation experiment, not the deployed site. RLS scopes league reads and existing-
+league mutations; the trusted backend assigns the database subject. The worker and new-league
+provisioning still use the schema-owner connection. Successful sample actions are recorded in
+transactional audit rows that the restricted writer cannot read or change, but the logs are not
+independently protected or a production audit solution. The worker uses renewable leases, fencing,
+bounded retries for classified errors, and retains the last successful snapshot. Identity-provider
+connections, real account management, least-privilege provisioning and worker access, monitoring,
+and production backup/restore remain unimplemented. Basketball history and category/rotisserie
+examples are invented data, not evidence of support for actual provider scoring rules.
 
 ## Architecture decision records
 

@@ -1,5 +1,13 @@
 # Dependency security review — 2026-12-30
 
+## Subsequent parser update
+
+Main now includes the parser dependency update from commit `0853b68`. A fresh local
+`npm ci` after that update reports zero npm audit vulnerabilities. The figures and
+outstanding parser constraints below describe the earlier review and are retained as
+historical context. Confirm GitHub's alert reevaluation and the deployment status separately;
+the local audit does not prove either.
+
 ## Main maintenance release and framework upgrade
 
 The initial GitHub Dependabot review found 28 npm advisory instances (1 critical, 8 high,

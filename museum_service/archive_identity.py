@@ -25,8 +25,8 @@ class IdentityConfig:
     client_secret: str = field(repr=False)
 
     @classmethod
-    def load(cls):
-        values = [os.environ.get(f"MUSEUM_ARCHIVE_IDP_{name}", "") for name in
+    def load(cls, prefix: str = "MUSEUM_ARCHIVE_IDP_"):
+        values = [os.environ.get(f"{prefix}{name}", "") for name in
                   ("ISSUER", "AUDIENCE", "INTROSPECTION_URL", "CLIENT_ID", "CLIENT_SECRET")]
         if not all(values):
             raise HTTPException(503, "Archive authentication is not configured")
@@ -49,8 +49,8 @@ def identity_subject(issuer: str, subject: str) -> str:
                                                 separators=(",", ":")).encode()).hexdigest()
 
 
-def verified_subject(authorization: str | None = Header(default=None)) -> str:
-    config = IdentityConfig.load()
+def introspected_subject(authorization: str | None, *, required_scope: str, config_prefix: str) -> str:
+    config = IdentityConfig.load(config_prefix)
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(401, "Invalid credentials")
     token = authorization[7:]
@@ -80,7 +80,11 @@ def verified_subject(authorization: str | None = Header(default=None)) -> str:
             or type(expiry) is not int or expiry <= now
             or type(not_before) is not int or not_before > now
             or not isinstance(subject, str) or not subject.strip() or len(subject) > 512
-            or not isinstance(scopes, str) or "archive:read" not in scopes.split()
+            or not isinstance(scopes, str) or required_scope not in scopes.split()
             or str(claims.get("token_type", "")).lower() != "bearer"):
         raise HTTPException(401, "Invalid credentials")
     return identity_subject(config.issuer, subject)
+
+
+def verified_subject(authorization: str | None = Header(default=None)) -> str:
+    return introspected_subject(authorization, required_scope="archive:read", config_prefix="MUSEUM_ARCHIVE_IDP_")

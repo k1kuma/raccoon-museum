@@ -80,3 +80,23 @@ def test_provider_failure_does_not_authorize(identity, monkeypatch):
     with pytest.raises(HTTPException) as error:
         archive_identity.verified_subject("Bearer sample-token")
     assert error.value.status_code == 503
+
+
+def test_league_identity_requires_its_own_configuration_and_scope(identity, monkeypatch):
+    from museum_service.league_identity import verified_league_read, verified_league_write
+    claims, _ = identity
+    with pytest.raises(HTTPException) as error:
+        verified_league_read("Bearer sample-token")
+    assert error.value.status_code == 503
+    for name in ("ISSUER", "AUDIENCE", "INTROSPECTION_URL", "CLIENT_ID", "CLIENT_SECRET"):
+        monkeypatch.setenv(f"MUSEUM_LEAGUE_IDP_{name}", __import__("os").environ[f"MUSEUM_ARCHIVE_IDP_{name}"])
+    with pytest.raises(HTTPException) as error:
+        verified_league_read("Bearer sample-token")
+    assert error.value.status_code == 401  # archive scope alone is not enough
+    claims["scope"] = "league:read"
+    assert verified_league_read("Bearer sample-token") == archive_identity.identity_subject(claims["iss"], claims["sub"])
+    with pytest.raises(HTTPException) as error:
+        verified_league_write("Bearer sample-token")
+    assert error.value.status_code == 401
+    claims["scope"] = "league:read league:write"
+    assert verified_league_write("Bearer sample-token") == verified_league_read("Bearer sample-token")

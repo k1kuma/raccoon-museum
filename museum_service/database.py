@@ -36,3 +36,5 @@ def seed_demo() -> None:
                                   (slug, name)).fetchone()
             conn.execute("INSERT INTO memberships (subject, league_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
                          (owner, league["id"]))
+            conn.execute("INSERT INTO league_owners (subject, league_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                         (owner, league["id"]))

@@ -7,7 +7,7 @@ and worker use a separate PostgreSQL database; the existing museum still uses SQ
 This is **not production-ready authentication**. The API accepts locally configured demo
 bearer tokens; anyone with a token can act as its mapped demo subject. Keep the service on
 localhost, do not use real credentials or private data, and do not expose it to the internet.
-Real OAuth, secure session/token storage, access controls, auditability, job leases/recovery,
+Real OAuth, secure session/token storage, production access controls, durable auditability,
 and Yahoo approval must be designed before a real-league pilot.
 
 ## Setup
@@ -39,6 +39,30 @@ export MUSEUM_DEMO_TOKENS='{"sample-token-one-1234567890":"demo-owner-one","samp
 The setup command creates two demo leagues and maps each to a different demo owner. It is
 safe to repeat in the dedicated demo database.
 
+League reads and existing-league mutations require separate, restricted PostgreSQL logins.
+For the isolated demo database, a schema owner can provision the roles and grants below; adapt
+the schema name if it is not `public`. Configure local login authentication using PostgreSQL's
+normal tools, then set `MUSEUM_LEAGUE_READER_DATABASE_URL` and
+`MUSEUM_LEAGUE_WRITER_DATABASE_URL` to their respective connections. Never use production data.
+
+```sql
+CREATE ROLE museum_demo_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+CREATE ROLE museum_demo_writer LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+GRANT USAGE ON SCHEMA public TO museum_demo_reader, museum_demo_writer;
+GRANT SELECT ON leagues, memberships, league_owners, refresh_jobs, snapshots TO museum_demo_reader;
+GRANT SELECT ON leagues, memberships, league_owners, refresh_jobs TO museum_demo_writer;
+GRANT UPDATE (include_consolation) ON leagues TO museum_demo_writer;
+GRANT INSERT (subject, league_id, role), DELETE ON memberships TO museum_demo_writer;
+GRANT INSERT (league_id) ON refresh_jobs TO museum_demo_writer;
+GRANT INSERT (league_id, actor, action, target) ON demo_audit_events TO museum_demo_writer;
+GRANT USAGE ON SEQUENCE refresh_jobs_id_seq, demo_audit_events_id_seq TO museum_demo_writer;
+```
+
+Do not grant ownership, bypass privileges, extra table privileges, or membership in privileged
+roles. The service checks its role and RLS and refuses access if they are missing or overprivileged.
+Tests provision and remove temporary roles. New sample-league creation still uses the separate
+schema-owner connection; production provisioning and the worker need their own restricted designs.
+
 Start the API and worker in separate terminals, with the same database environment:
 
 ```sh
@@ -52,8 +76,10 @@ Start the API and worker in separate terminals, with the same database environme
 Open [the local sample onboarding](http://127.0.0.1:8000/demo/onboarding), enter one of
 the demo tokens above, and select an accessible fictional league. You can create a second
 sample league to exercise the picker. Its first build is queued for the worker. The token
-is held only in the page's memory and is not Yahoo authentication. Only football with
-head-to-head points can be built; see the [sport and scoring plan](sport-scoring-plan.md).
+is held only in the page's memory and is not Yahoo authentication. Football supports the existing
+sample build; basketball points and the category/rotisserie examples for basketball, baseball,
+and hockey are fictional demonstrations, not complete museums or Yahoo rules. See the
+[sport and scoring plan](sport-scoring-plan.md).
 
 For example, list the first owner's league and queue a sample refresh:
 
@@ -82,10 +108,37 @@ one transaction. It does not accept a Yahoo league ID or connect to Yahoo. For r
 the intended flow is Yahoo OAuth authorization followed by a selection from accessible leagues;
 a league ID could be an optional lookup, subject to Yahoo approval and access checks.
 
-This prototype does not yet recover a `running` job if a worker is killed, nor does it have a
-distributed scheduler, live scores, a production web UI, or a real Yahoo import. A production implementation
-needs worker leases/retries, stronger database-enforced tenant isolation, and end-to-end security
-review. Membership checks here are application-level demonstration checks, not a security audit.
+Demo owners can add or remove a configured demo subject as a viewer through
+`POST /demo/leagues/{slug}/members` (JSON `{"subject":"demo-owner-two"}`) and
+`DELETE /demo/leagues/{slug}/members/{subject}`. Viewers can read, but cannot refresh or manage
+membership. This is a local authorization exercise, not real account provisioning or invitations.
+
+Workers claim jobs with a 15-minute lease and renew it while working. If a worker disappears,
+another worker reclaims the job, up to three claims. A fencing token prevents an expired worker
+from publishing over a newer result. Explicitly classified temporary errors are retried with
+bounded exponential backoff; unknown errors fail immediately. Exhausted jobs preserve the last
+successful snapshot. The jobs endpoint reports attempts, heartbeat and next eligible time; this
+is basic visibility, not production monitoring or alerting. Workload and recovery tests remain.
+
+Restricted role policies enforce league membership for reads and owner permissions for existing-
+league settings, viewer memberships and refresh requests. The write role can append audit events,
+but cannot read, modify or delete them. Successful actions generate transactional local audit
+records; denied actions, independently protected durable audit storage and production account
+management remain. The trusted application sets the database subject and must protect its role
+credentials: RLS is not a defense against a compromised backend that can impersonate subjects.
+There is no distributed scheduler, live scores, production web UI, or real Yahoo import. A
+production implementation needs independent write roles and controls, security review and auditing.
+
+`museum_service.league_api:app` is a separate sample-only identity rehearsal. It has no demo-token
+fallback or onboarding endpoint. It requires independently configured `MUSEUM_LEAGUE_IDP_*`
+introspection settings, `league:read` or `league:write` scope, an explicitly provisioned membership,
+and the restricted database roles above. Provider compatibility is mock-tested only; production
+identity provider selection, account lifecycle, invitations, enrollment and security review remain.
+
+The basketball points fixture supports an owner-only consolation setting; changes apply to the
+next build and the snapshot records which setting it used. Era-adjusted points remain unimplemented.
+Historical sample import validation can show progress with `--progress`; it reports validated seasons,
+not an import completed successfully. See [migration notes](reference-tenant-migration.md).
 
 ## Integration tests
 
@@ -97,6 +150,12 @@ database name. Without `MUSEUM_SERVICE_TEST_DSN`, these tests are skipped.
 createdb museum_test_demo
 MUSEUM_SERVICE_TEST_DSN='postgresql://localhost/museum_test_demo' .venv/bin/python -m pytest -q tests/test_service.py
 ```
+
+`tests/test_demo_backup.py` additionally creates two uniquely named disposable databases,
+dumps and restores synthetic data, and compares the restored records and RLS setting. PostgreSQL
+client tools must be on `PATH` or `MUSEUM_POSTGRES_BIN` must point to their directory. It refuses
+to run without the dedicated `museum_test_demo` connection. This does not validate production
+backup permissions, data, recovery objectives, routing or operational procedures.
 
 ## Pre-provisioned historical reference archive
 

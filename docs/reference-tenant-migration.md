@@ -38,6 +38,16 @@ membership, cross-tenant access, and administrative audit records before deploym
 
 ## Migration gates
 
+The local import now has a transactional rollback test: a synthetic membership-write failure
+leaves the pre-existing archive unchanged and does not create the new archive. This verifies one
+failure boundary, not a production cutover. A separate disposable PostgreSQL test now dumps and
+restores sample league records and verifies that RLS remains enabled; it is not a production backup
+or routing rehearsal. For a future approved
+cutover, keep the old deployment serving traffic, take and restore-test a backup, import into an
+isolated target, compare records and permissions, and switch only after checks pass. On failure,
+stop the new importer, keep or restore the prior routing, investigate against the isolated target,
+and verify the original deployment and backup before retrying. Record each decision and outcome.
+
 - [x] Establish a synthetic reference-archive tenant with an explicit owner and no onboarding
   or refresh dependency.
 - [x] Execute archive integration tests in an isolated PostgreSQL test environment.

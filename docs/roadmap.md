@@ -9,14 +9,21 @@ are implemented. See [prototype notes](multi-league-prototype.md), including lim
 
 - [x] Add a local synthetic league picker and shared sport/scoring identifiers. See the
   [sport and scoring plan](sport-scoring-plan.md) for the remaining cross-sport work.
+- [x] Rehearse demo owner/viewer membership, restricted league reads, bounded worker lease
+  recovery and a synthetic basketball standings example. These remain local prototypes.
+- [x] Require restricted demo league reads, add sample action audits, worker heartbeats and
+  bounded transient retries, sample consolation settings, category/rotisserie fixtures, and
+  a synthetic transaction rollback test. These do not establish production readiness.
+- [x] Rehearse RLS-restricted existing-league writes, managed identity scopes and sample
+  membership checks, worker-process crash recovery, and disposable PostgreSQL backup/restore.
 - [ ] Confirm Yahoo's multi-league authorization, historical retention, attribution and
   permitted distribution; owner has contacted Yahoo and is awaiting an answer. Keep
   other leagues sample-only in the meantime.
 - [ ] Document privacy/visibility expectations for the legacy public museum and agree
   on a migration from Git-tracked data to private storage before handling other leagues.
-- [ ] Harden the synthetic prototype before a private pilot: replace demo authentication
-  with reviewed access controls, prove isolation at the database and application layers,
-  add job recovery/leases, retry bounds, auditing, and safe snapshot publication.
+- [ ] Harden the synthetic prototype before a private pilot: choose and integrate production
+  identity; isolate and review provisioning and worker writes; add independently protected
+  durable audits, production monitoring, alerting and measured worker recovery.
 - [ ] Once approval and privacy gates are met, evaluate league-member onboarding with
   authorized provider login and accessible league selection; a league ID alone is not
   proof of access. Separate sign-in identity from authorization to read league data.
@@ -43,8 +50,8 @@ are implemented. See [prototype notes](multi-league-prototype.md), including lim
 - [x] Review initial Dependabot scan findings and dependency update PRs.
 - [x] Prepare conservative dependency maintenance and mitigate the unused native image path.
 - [x] Merge the major-framework security upgrade locally.
-- [ ] Validate the merged framework upgrade before deployment; track remaining parser
-  advisories and confirm GitHub alert closure. See [dependency security review](dependency-security.md).
+- [ ] Verify deployment and GitHub alert reevaluation after the framework and parser updates.
+  See [dependency security review](dependency-security.md) for the local audit results.
 - [ ] Decide on repository license after maintainer review.
 
 ## Architecture guardrails
