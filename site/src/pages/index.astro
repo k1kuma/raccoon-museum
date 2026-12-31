@@ -37,8 +37,8 @@ import SegmentLabel from '../components/SegmentLabel.astro';
       {t.seasons} seasons. {t.games.toLocaleString()} games. {fmt(t.points, 0)} points. {t.trades} trades we still argue about.
     </p>
     {reigning && (
-      <p class="reigning" data-manager={reigning.podium[0]?.manager}>
-        🏆 Reigning champion: <Chip id={reigning.podium[0]?.manager} small /> ({reigning.season})
+      <p class="reigning">
+        🏆 Reigning champion: <Chip id={reigning.podium[0]?.manager} small highlight={false} /> ({reigning.season})
       </p>
     )}
   </section>
