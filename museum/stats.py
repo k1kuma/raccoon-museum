@@ -1687,7 +1687,7 @@ class Museum:
         lobby["streaks"] = self.lobby_streaks(active, lobby["live"])
         lobby["predictorWindow"] = self.predictor_window()
         lobby["playoffRace"] = self.playoff_race(lobby["standings"], lobby["live"])
-        lobby["previews"] = matchup_previews(self, live if lobby["live"] else None)
+        lobby["previews"] = matchup_previews(self, live if lobby["live"] else None, lobby["live"])
         latest_season = self.seasons.get(self.latest["season"], {})
         meta = {
             "leagueName": self.league.name if self.league else config.LEAGUE_NAME,

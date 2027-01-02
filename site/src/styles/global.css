@@ -62,6 +62,7 @@ main { max-width: 1100px; margin: 0 auto; padding: .75rem 1rem 2rem; }
 .badge { display: inline-block; font: 600 .68rem/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: .3em .55em; border-radius: 999px; background: var(--line); color: var(--ink); vertical-align: middle; margin-left: .35em; }
 .badge-updated { background: var(--accent-soft); color: #6b4a00; margin: 0; }
 .badge-new { background: var(--red); color: #fff; animation: pulse 2s ease-in-out 3; }
+#records-broken .badge-new { margin: 0 .4rem 0 0; }
 .badge-live { background: var(--green); color: #fff; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .badge-new { animation: none; } html { scroll-behavior: auto; } }

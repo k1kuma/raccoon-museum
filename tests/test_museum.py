@@ -323,6 +323,13 @@ def test_game_type_comes_from_settings_and_seeds_not_yahoo_flags(tmp_path):
         assert (e["season"], e["week"], e["manager"]) in playoff_weeks
     for e in records["highest-scores"]["entries"]:
         assert e["week"] < museum.seasons[e["season"]]["playoff_start_week"]
+    postseason_previews = [p for p in load("after", "lobby.json")["previews"]
+                           if p["week"] >= museum.seasons[p["season"]]["playoff_start_week"]]
+    assert {p["week"] for p in postseason_previews} >= {15, 16, 17}
+    for p in postseason_previews:
+        managers = {team["manager"] for team in p["teams"]}
+        assert any(row["season"] == p["season"] and row["week"] == p["week"] and row["title_path"]
+                   and {row["manager"], row["opponent"]} == managers for row in museum.rows)
 
 
 def test_all_play_and_rivalry_split(tmp_path):
@@ -425,6 +432,46 @@ def test_live_scoreboard_orders_playoff_placement_and_consolation():
     bracket["rounds"] = [{"week": 17, "games": [{"a": "1", "b": "2", "live": True}]}]
     board = stats.Museum.live_board(museum, live, bracket)
     assert [g["label"] for g in board["games"]] == ["", "3rd place", "5th place"]
+
+
+def test_featured_matchup_uses_championship_path_in_postseason():
+    rows = []
+
+    def matchup(week, a, b, *, kind="regular", title=False):
+        for team, opponent, points, opponent_points in ((a, b, 110, 100), (b, a, 100, 110)):
+            rows.append({"season": 2026, "week": week, "team_key": team, "opponent_key": opponent,
+                         "points": points, "opponent_points": opponent_points, "game_type": kind,
+                         "title_path": title})
+
+    for week in range(1, 6):
+        for pair in (("c", "d"), ("a", "e"), ("b", "f")):
+            matchup(week, *pair)
+    for pair in (("a", "b"), ("c", "d"), ("e", "f")):
+        matchup(6, *pair)
+    matchup(15, "a", "b", kind="playoff", title=True)
+    matchup(15, "c", "d", kind="consolation")
+    matchup(15, "e", "f", kind="playoff", title=False)
+    museum = SimpleNamespace(rows=rows, seasons={2026: {"playoff_start_week": 15, "end_week": 17}},
+                             teams={key: {"name": key} for key in "abcdef"}, mgr=lambda key: key)
+    generated = preview.matchup_previews(museum, None)
+    by_week = {p["week"]: p for p in generated}
+    assert [t["manager"] for t in by_week[6]["teams"]] == ["c", "d"]  # regular-season rivalry selection
+    assert [t["manager"] for t in by_week[15]["teams"]] == ["a", "b"]
+
+    live = {"season": 2026, "week": 16, "games": [
+        {"teams": [{"teamKey": a}, {"teamKey": b}]} for a, b in (("c", "d"), ("e", "f"), ("a", "b"))]}
+    board = {"season": 2026, "week": 16, "games": [
+        {"kind": kind, "a": {"manager": a}, "b": {"manager": b}}
+        for a, b, kind in (("c", "d", "consolation"), ("e", "f", "placement"), ("a", "b", "playoff"))]}
+    generated = preview.matchup_previews(museum, live, board)
+    assert [t["manager"] for t in generated[-1]["teams"]] == ["a", "b"] and generated[-1]["week"] == 16
+    board["games"][-1]["kind"] = None  # A missing bracket classification must not select a consolation game.
+    assert all(p["week"] != 16 for p in preview.matchup_previews(museum, live, board))
+    assert all(p["week"] != 16 for p in preview.matchup_previews(museum, live))
+
+    live["week"] = board["week"] = 17
+    board["games"][-1]["kind"] = "playoff"
+    assert [t["manager"] for t in preview.matchup_previews(museum, live, board)[-1]["teams"]] == ["a", "b"]
 
 
 def test_streak_watch_excludes_toilet_bowl_during_playoffs():
