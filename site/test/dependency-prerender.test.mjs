@@ -1,7 +1,7 @@
 // Rehearse the framework's prerender configuration without using application data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile, copyFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile, copyFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,14 @@ test('static build explicitly disables native image optimization', async () => {
 test('Astro prerenders a generic Preact compatibility fixture with no image optimization', async () => {
   const root = await mkdtemp(join(tmpdir(), 'museum-dependency-smoke-'));
   try {
-    await symlink(join(site, 'node_modules'), join(root, 'node_modules'), 'junction');
+    // Share installed packages, not the writable node_modules cache directories.
+    const installed = join(site, 'node_modules');
+    const fixtureModules = join(root, 'node_modules');
+    await mkdir(fixtureModules);
+    for (const entry of await readdir(installed, { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || (!entry.isDirectory() && !entry.isSymbolicLink())) continue;
+      await symlink(join(installed, entry.name), join(fixtureModules, entry.name), 'junction');
+    }
     await copyFile(join(site, 'astro.config.mjs'), join(root, 'astro.config.mjs'));
     await writeFile(join(root, 'package.json'), '{"type":"module"}\n');
     await mkdir(join(root, 'src', 'pages'), { recursive: true });

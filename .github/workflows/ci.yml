@@ -56,4 +56,28 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest -q tests/test_service.py tests/test_demo_backup.py
+      - name: Prepare matching PostgreSQL backup tools
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          export MUSEUM_POSTGRES_IMAGE="$(docker inspect --format '{{.Image}}' "$POSTGRES_CONTAINER_ID")"
+          export MUSEUM_POSTGRES_BIN="$RUNNER_TEMP/museum-pg16"
+          export MUSEUM_BACKUP_TMP="$RUNNER_TEMP/museum-backup"
+          mkdir -p "$MUSEUM_POSTGRES_BIN" "$MUSEUM_BACKUP_TMP"
+          # Use the exact service image's tools; only the disposable backup path is mounted.
+          cat > "$MUSEUM_POSTGRES_BIN/pg_dump" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec docker run --rm --pull never --network host \
+            --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$MUSEUM_BACKUP_TMP,dst=$MUSEUM_BACKUP_TMP" \
+            --env PGDATABASE --env PGHOST --env PGPORT --env PGUSER --env PGPASSWORD \
+            --entrypoint "${0##*/}" "$MUSEUM_POSTGRES_IMAGE" "$@"
+          SH
+          cp "$MUSEUM_POSTGRES_BIN/pg_dump" "$MUSEUM_POSTGRES_BIN/pg_restore"
+          chmod +x "$MUSEUM_POSTGRES_BIN/pg_dump" "$MUSEUM_POSTGRES_BIN/pg_restore"
+          "$MUSEUM_POSTGRES_BIN/pg_dump" --version
+          "$MUSEUM_POSTGRES_BIN/pg_restore" --version
+          printf 'MUSEUM_POSTGRES_IMAGE=%s\nMUSEUM_POSTGRES_BIN=%s\nMUSEUM_BACKUP_TMP=%s\n' \
+            "$MUSEUM_POSTGRES_IMAGE" "$MUSEUM_POSTGRES_BIN" "$MUSEUM_BACKUP_TMP" >> "$GITHUB_ENV"
+      - run: python -m pytest -q --basetemp "$MUSEUM_BACKUP_TMP" tests/test_service.py tests/test_demo_backup.py
